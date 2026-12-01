@@ -1,1 +1,1955 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Reading Hall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #0c0705;
+    --gold: #d9b56a;
+    --gold-soft: #e9c98a;
+    --parchment: #efe0bf;
+    --ink: #2b1a0e;
+    --row: 128px;      /* one shelf row: book space + board */
+    --board: 16px;
+    --space: 112px;    /* book space above the board */
+    --head: "IM Fell English", "Palatino Linotype", Georgia, serif;
+    --body: "EB Garamond", Georgia, "Times New Roman", serif;
+    --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+    --grain-v: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.45 .012' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .07  0 0 0 0 .035  0 0 0 0 .01  1 0 0 0 -.28'/></filter><rect width='300' height='300' filter='url(%23g)'/></svg>");
+    --grain-h: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.012 .45' numOctaves='3' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .07  0 0 0 0 .035  0 0 0 0 .01  1 0 0 0 -.28'/></filter><rect width='300' height='300' filter='url(%23g)'/></svg>");
+    --film: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23f)'/></svg>");
+  }
 
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 55% 40% at 50% 40%, rgba(255,170,90,.08), transparent 70%),
+      radial-gradient(ellipse 120% 80% at 50% 0%, #1f140c, var(--bg-deep) 70%);
+    background-color: var(--bg-deep);
+    color: var(--parchment);
+    font-family: var(--body);
+    font-size: 17px;
+    overflow-x: hidden;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    background: radial-gradient(ellipse 80% 75% at 50% 42%, transparent 55%, rgba(0,0,0,.55));
+  }
+
+  header { text-align: center; padding: 22px 16px 6px; }
+  h1 {
+    font-family: var(--head); font-weight: 400; margin: 0;
+    font-size: clamp(30px, 5vw, 50px); letter-spacing: .02em;
+    color: var(--gold-soft);
+    text-shadow: 0 0 22px rgba(255,170,80,.3), 0 2px 0 #000;
+  }
+  .subtitle { margin: 4px 0 0; font-style: italic; color: #b39a72; font-size: 16px; }
+
+  /* ---------- The hall ---------- */
+  .hall {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 2.4fr) minmax(230px, 1fr);
+    grid-template-areas: "want scene done";
+    align-items: end;
+    gap: 14px;
+    max-width: 1560px;
+    margin: 18px auto 0;
+    padding: 0 16px;
+  }
+  .scene-wrap { grid-area: scene; position: relative; }
+  .stage {
+    position: relative;
+    width: min(100%, calc(74vh * 10 / 7));
+    aspect-ratio: 10 / 7;
+    margin: 0 auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(180deg, transparent, #000 5%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(180deg, transparent, #000 5%);
+    mask-composite: intersect;
+  }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage .rays { mix-blend-mode: screen; pointer-events: none; animation: rays 9s ease-in-out infinite; will-change: opacity; }
+  .stage .motes { pointer-events: none; }
+  .stage::after { /* film grain */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--film); mix-blend-mode: overlay; opacity: .28;
+  }
+  @keyframes rays { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+  #wantCase { grid-area: want; }
+  #doneCase { grid-area: done; }
+
+  .year-plaque {
+    margin: 12px auto 0; width: fit-content; max-width: 100%;
+    padding: 8px 22px; text-align: center; position: relative;
+    background:
+      radial-gradient(circle at 9px 50%, #4a2e10 2px, transparent 2.5px),
+      radial-gradient(circle at calc(100% - 9px) 50%, #4a2e10 2px, transparent 2.5px),
+      linear-gradient(180deg, #e2c27a, #b48d44 45%, #8a6428);
+    color: #2a1808; border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.7);
+    font-family: var(--head); font-size: 17px;
+    text-shadow: 0 1px 0 rgba(255,236,190,.45);
+  }
+  .year-plaque small { display: block; font-family: var(--body); font-style: italic; font-size: 14px; color: #3d2510; }
+
+  /* ---------- Bookcases ---------- */
+  .case {
+    position: relative;
+    padding: 30px 22px 0;
+    background:
+      var(--grain-v),
+      linear-gradient(90deg, #1e1007, #43281a 7%, #3a2214 50%, #43281a 93%, #1e1007);
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 30px 50px -12px rgba(0,0,0,.85), inset 0 0 0 1px rgba(0,0,0,.6);
+  }
+  .case::before, .case::after { /* fluted pilasters */
+    content: ""; position: absolute; top: 18px; bottom: 0; width: 16px; z-index: 1;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.35) 0 2px, transparent 2px 5px),
+      linear-gradient(90deg, #24140a, #6b4423 40%, #4a2c18 70%, #1e1007);
+  }
+  .case::before { left: 4px; }
+  .case::after { right: 4px; }
+  .crown {
+    position: absolute; left: -12px; right: -12px; top: -24px; height: 34px; z-index: 2;
+    background:
+      linear-gradient(180deg, #8a5a34 0 3px, #5a3820 3px 8px, #2a170c 8px 10px, transparent 10px),
+      linear-gradient(90deg, transparent 0 0) 0 0 / 0 0 no-repeat,
+      repeating-linear-gradient(90deg, #6b4423 0 9px, #1e1007 9px 14px) 0 12px / 100% 9px no-repeat,
+      linear-gradient(180deg, transparent 21px, #c9a45a 21px 22px, #5a3820 22px 30px, #2a170c 30px);
+    border-radius: 3px 3px 0 0;
+    box-shadow: 0 8px 12px rgba(0,0,0,.6);
+  }
+  .plinth {
+    height: 26px; margin: 0 -22px; position: relative; z-index: 2;
+    background:
+      var(--grain-h),
+      linear-gradient(180deg, #c9a45a 0 1px, #6b4423 1px 4px, #3a2214 4px, #1e1007);
+  }
+  .picture-lamp {
+    position: absolute; top: 14px; left: 30%; right: 30%; height: 9px; z-index: 4;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #f0d48a, #a07a34 60%, #5a3a12);
+    box-shadow: 0 2px 4px rgba(0,0,0,.6);
+  }
+  .picture-lamp::after {
+    content: ""; position: absolute; top: 6px; left: -70%; right: -70%; height: 340px; pointer-events: none;
+    background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255,200,120,.28), rgba(255,180,100,.08) 55%, transparent 75%);
+    mix-blend-mode: screen;
+  }
+  .plaque {
+    display: block; margin: 8px auto 12px; width: fit-content; position: relative; z-index: 3;
+    padding: 4px 22px; border-radius: 2px;
+    background:
+      radial-gradient(circle at 8px 50%, #4a2e10 1.6px, transparent 2px),
+      radial-gradient(circle at calc(100% - 8px) 50%, #4a2e10 1.6px, transparent 2px),
+      linear-gradient(180deg, #e6c67e, #b08a42 50%, #86622a);
+    color: #26160a; font-family: var(--head); font-size: 16px; text-align: center;
+    text-shadow: 0 1px 0 rgba(255,236,190,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 6px rgba(0,0,0,.7);
+  }
+  .books {
+    position: relative;
+    display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start;
+    padding: 0 10px;
+    min-height: calc(var(--row) * 4);
+    background:
+      repeating-linear-gradient(180deg,
+        transparent 0 var(--space),
+        #a87444 var(--space) calc(var(--space) + 1px),
+        #6b4423 calc(var(--space) + 1px) calc(var(--space) + 7px),
+        #4a2c18 calc(var(--space) + 7px) calc(var(--row) - 2px),
+        #120904 calc(var(--row) - 2px) var(--row)),
+      var(--grain-v),
+      repeating-linear-gradient(90deg, #1d110a 0 54px, #120a05 54px 56px),
+      #170d07;
+    box-shadow: inset 0 0 26px rgba(0,0,0,.9), inset 10px 0 14px -6px rgba(0,0,0,.8), inset -10px 0 14px -6px rgba(0,0,0,.8);
+  }
+  .books::after { /* shadow cast by each shelf onto the tops of the books below */
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.7) 0, rgba(0,0,0,.28) 20px, transparent 44px, transparent var(--row));
+  }
+  .empty-note {
+    position: absolute; left: 0; right: 0; top: 44px; text-align: center; z-index: 2;
+    color: rgba(217,181,106,.45); font-style: italic; font-size: 15px; pointer-events: none;
+    padding: 0 12px; margin: 0;
+  }
+
+  /* ---------- Spines ---------- */
+  .spine {
+    --c: #6e1f22; --h: 96px; --w: 28px;
+    --ink: #edd59c; --gild: rgba(226,192,116,.9);
+    --bands: none;
+    height: var(--h); width: var(--w);
+    margin: calc(var(--space) - var(--h)) 0 var(--board) 0;
+    padding: 15px 0 9px;
+    border: 0; border-radius: 3px 3px 1px 1px;
+    cursor: pointer; color: var(--ink);
+    font-family: var(--head); line-height: 1;
+    background-color: var(--c);
+    background-image:
+      var(--bands),
+      linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.12) 14%, rgba(255,255,255,.17) 33%, rgba(255,255,255,.04) 55%, rgba(0,0,0,.14) 78%, rgba(0,0,0,.62)),
+      var(--noise);
+    box-shadow:
+      inset 0 3px 2px -2px rgba(255,255,255,.2),
+      inset 0 -4px 3px -2px rgba(0,0,0,.55),
+      2px 0 3px rgba(0,0,0,.65), -1px 0 0 rgba(0,0,0,.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s;
+    position: relative;
+  }
+  .spine .t {
+    writing-mode: vertical-rl;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-height: calc(100% - 4px); margin: auto 0;
+    font-size: var(--fs, 11px); line-height: 1.05; letter-spacing: .02em; text-align: center;
+    text-shadow: 0 1px 0 rgba(0,0,0,.6);
+  }
+  .spine .t.two { white-space: normal; text-overflow: clip; max-width: calc(var(--w) - 6px); }
+  .spine .au {
+    writing-mode: vertical-rl; flex: none;
+    font-family: var(--body); font-size: 8px; letter-spacing: .1em; text-transform: uppercase;
+    max-height: 34px; overflow: hidden; opacity: .85;
+  }
+  .sp-a { --bands: linear-gradient(180deg,
+      transparent 5px, var(--gild) 5px 7px, transparent 7px 10px, var(--gild) 10px 11px,
+      transparent 11px calc(100% - 11px), var(--gild) calc(100% - 11px) calc(100% - 10px),
+      transparent calc(100% - 10px) calc(100% - 7px), var(--gild) calc(100% - 7px) calc(100% - 5px), transparent calc(100% - 5px)); }
+  .sp-b { --bands: linear-gradient(180deg,
+      transparent 9px, rgba(0,0,0,.45) 9px 11px, rgba(255,255,255,.16) 11px 12px,
+      transparent 12px calc(100% - 13px), rgba(0,0,0,.45) calc(100% - 13px) calc(100% - 11px), rgba(255,255,255,.16) calc(100% - 11px) calc(100% - 10px), transparent calc(100% - 10px)); }
+  .sp-b .t { background: rgba(0,0,0,.34); border-top: 1px solid var(--gild); border-bottom: 1px solid var(--gild); padding: 6px 2px; }
+  .sp-c { --bands: linear-gradient(180deg, transparent 6px, var(--gild) 6px 7px, transparent 7px calc(100% - 7px), var(--gild) calc(100% - 7px) calc(100% - 6px), transparent calc(100% - 6px)); }
+  .spine.light { --ink: #2b1a0e; --gild: rgba(80,52,24,.55); }
+  .spine.light .t { text-shadow: 0 1px 0 rgba(255,255,255,.3); }
+  .spine.light.sp-b .t { color: #f0d9a0; background: rgba(38,20,10,.72); border-color: rgba(226,192,116,.8); text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+  .spine.lean { transform: rotate(-4deg); transform-origin: bottom left; margin-left: 7px; }
+  .spine:hover, .spine:focus-visible {
+    transform: translateY(-7px); filter: brightness(1.18);
+    box-shadow: 0 0 14px rgba(255,190,100,.5), 2px 0 3px rgba(0,0,0,.6);
+    outline: none; z-index: 3;
+  }
+  .spine.new { animation: spineIn .7s cubic-bezier(.2,.9,.3,1.3); }
+  .spine.glow { animation: spineGlow 2.2s ease-out; }
+  @keyframes spineIn { from { transform: translateY(-40px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes spineGlow {
+    0% { box-shadow: 0 0 0 rgba(255,200,110,0); }
+    25% { box-shadow: 0 0 28px rgba(255,200,110,.95); filter: brightness(1.4); }
+    100% { box-shadow: 2px 0 3px rgba(0,0,0,.65); }
+  }
+
+  .tip {
+    position: fixed; z-index: 60; pointer-events: none;
+    transform: translate(-50%, -100%);
+    background: var(--parchment); color: var(--ink);
+    padding: 6px 10px; border-radius: 4px; max-width: 240px;
+    font-size: 15px; line-height: 1.25; text-align: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.6);
+    opacity: 0; transition: opacity .12s;
+  }
+  .tip.show { opacity: 1; }
+  .tip em { display: block; font-size: 13px; color: #6a4a2a; }
+
+  /* ---------- Lectern action bar ---------- */
+  .lectern {
+    position: sticky; bottom: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+    padding: 18px 16px 16px; margin-top: 18px;
+    background: linear-gradient(180deg, transparent, rgba(10,6,3,.94) 40%);
+  }
+  .btn {
+    font-family: var(--body); font-size: 17px; cursor: pointer;
+    border-radius: 5px; padding: 9px 16px;
+    border: 1px solid #8a6a3a;
+    background: linear-gradient(180deg, #f3e6c8, #dcc697);
+    color: var(--ink);
+    box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5);
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: transform .15s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn.primary { background: linear-gradient(180deg, #7d2a2a, #5a1a1c); color: #f3dca4; border-color: #3a0f10; }
+  .btn.green { background: linear-gradient(180deg, #3f6140, #2b452c); color: #f3dca4; border-color: #1b2d1c; }
+  .btn.ghost { background: transparent; box-shadow: none; border-color: rgba(43,26,14,.35); }
+  .btn.danger { background: transparent; box-shadow: none; border-color: rgba(110,31,34,.5); color: #6e1f22; }
+  .lectern .btn { font-size: 17px; padding: 11px 18px; }
+
+  footer { text-align: center; padding: 8px 16px 26px; color: #8d7553; font-size: 14px; }
+  footer button {
+    background: none; border: 0; color: #c7a96f; font: inherit; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; padding: 2px 4px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 96px; z-index: 70;
+    transform: translate(-50%, 20px); opacity: 0;
+    background: var(--parchment); color: var(--ink);
+    padding: 10px 18px; border-radius: 6px; font-style: italic;
+    box-shadow: 0 6px 20px rgba(0,0,0,.6);
+    transition: opacity .3s, transform .3s; pointer-events: none;
+    max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .ember {
+    position: fixed; z-index: 55; width: 5px; height: 5px; border-radius: 50%;
+    background: #ffd27a; pointer-events: none;
+    box-shadow: 0 0 8px 2px rgba(255,140,40,.9);
+  }
+
+  /* ---------- Dialogs (parchment) ---------- */
+  dialog {
+    padding: 0; border: 1px solid #8a6a3a; border-radius: 8px;
+    width: min(480px, calc(100% - 32px)); max-height: calc(100vh - 40px);
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at center, transparent 55%, rgba(120,80,30,.25)),
+      var(--parchment);
+    box-shadow: 0 20px 60px rgba(0,0,0,.8);
+  }
+  dialog::backdrop { background: rgba(8,4,2,.65); backdrop-filter: blur(2px); }
+  dialog[open] { animation: dlgIn .25s ease-out; }
+  @keyframes dlgIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  .dlg { padding: 22px 24px 20px; }
+  .dlg h2 { font-family: var(--head); font-weight: 400; font-size: 26px; margin: 0 0 4px; color: #4a1a14; }
+  .dlg .hint { margin: 0 0 14px; font-style: italic; color: #6a4a2a; font-size: 15px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field > span, .field > .lbl { display: block; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: #6a4a2a; margin-bottom: 3px; }
+  input[type=text], input[type=date], textarea {
+    width: 100%; font: inherit; font-size: 17px; color: var(--ink);
+    background: rgba(255,250,235,.7); border: 1px solid #b59a68; border-radius: 4px;
+    padding: 7px 9px;
+  }
+  textarea { min-height: 130px; resize: vertical; line-height: 1.4; }
+  input:focus, textarea:focus { outline: 2px solid #b0843c; outline-offset: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .actions .left { margin-right: auto; }
+
+  .stars { display: inline-flex; gap: 2px; }
+  .star {
+    background: none; border: 0; cursor: pointer; padding: 0 2px;
+    font-size: 26px; line-height: 1; color: #c2a978;
+  }
+  .star.on { color: #b0741c; text-shadow: 0 0 6px rgba(230,160,60,.5); }
+  .star:focus-visible { outline: 2px solid #b0843c; border-radius: 3px; }
+
+  .pick-list { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+  .pick-list li + li { border-top: 1px dashed rgba(106,74,42,.35); }
+  .pick-list button {
+    width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+    padding: 9px 6px; font: inherit; color: var(--ink); display: flex; gap: 10px; align-items: center;
+  }
+  .pick-list button:hover, .pick-list button:focus-visible { background: rgba(176,132,60,.18); outline: none; }
+  .swatch { width: 10px; height: 30px; border-radius: 2px; flex: none; }
+  .pick-list em { color: #6a4a2a; font-size: 15px; }
+
+  .meta { color: #6a4a2a; margin: 0 0 12px; font-style: italic; }
+  .detail-title { font-family: var(--head); font-size: 28px; margin: 0; color: #4a1a14; line-height: 1.1; }
+
+  /* ---------- Book search ---------- */
+  .results {
+    margin: 4px 0 0; padding: 4px 0; list-style: none;
+    background: #fbf3df; border: 1px solid #b59a68; border-radius: 4px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25); max-height: 300px; overflow-y: auto;
+  }
+  .results[hidden] { display: none; }
+  .results li { display: flex; gap: 10px; align-items: center; padding: 6px 10px; cursor: pointer; }
+  .results li[aria-selected="true"], .results li:not(.status):hover { background: rgba(176,132,60,.22); }
+  .cover-s, .nocover {
+    width: 34px; height: 50px; object-fit: cover; border-radius: 2px; flex: none;
+    background: linear-gradient(90deg, #8a5a3a, #6e3f24); box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  }
+  .results .t { font-weight: 600; line-height: 1.2; }
+  .results .a { font-size: 14px; color: #6a4a2a; font-style: italic; }
+  .results .status { padding: 8px 12px; color: #6a4a2a; font-style: italic; cursor: default; }
+  .search-hint { margin: 4px 0 0; font-size: 14px; font-style: italic; color: #7a5a3a; }
+  .picked {
+    display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 8px 10px;
+    background: rgba(255,250,235,.6); border: 1px dashed #b59a68; border-radius: 4px; font-size: 15px;
+  }
+  .picked[hidden] { display: none; }
+  .picked strong { display: block; }
+  .picked .a { color: #6a4a2a; font-style: italic; }
+  .detail-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 10px; }
+  .detail-head img { width: 92px; border-radius: 3px; box-shadow: 0 4px 12px rgba(0,0,0,.4); flex: none; }
+  .detail-head .meta { margin: 4px 0 0; }
+  .pick-list .cover-s { width: 24px; height: 36px; }
+
+  /* ---------- Now reading ---------- */
+  .now-reading {
+    display: flex; align-items: center; gap: 14px;
+    margin: 12px auto 0; max-width: 580px; padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(42,26,14,.94), rgba(22,13,7,.94));
+    border: 1px solid #5a3a22; border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,220,160,.08);
+  }
+  .now-reading .cover-s, .now-reading .nocover { width: 40px; height: 60px; }
+  .now-reading .swatch { border-radius: 2px; flex: none; }
+  .nr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .nr-label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #9fd07a; }
+  .nr-text strong { font-family: var(--head); font-weight: 400; font-size: 21px; color: var(--gold-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nr-text em { color: #b39a72; font-size: 15px; }
+  .nr-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn.small { font-size: 15px; padding: 6px 12px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 16px; margin: 2px 0 4px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: #5a1a1c; }
+  .check span { color: #6a4a2a; font-style: italic; }
+  @media (max-width: 600px) {
+    .now-reading { flex-wrap: wrap; }
+    .nr-actions { width: 100%; }
+    .nr-actions .btn { flex: 1; justify-content: center; }
+  }
+
+  /* ---------- Scene animations ---------- */
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.1s ease-in-out infinite; }
+  .flame.f2 { animation-duration: .8s; animation-delay: -.3s; }
+  .flame.f3 { animation-duration: .6s; animation-delay: -.1s; }
+  @keyframes flicker {
+    0%, 100% { transform: scale(1, 1) skewX(0deg); }
+    25% { transform: scale(.95, 1.08) skewX(2deg); }
+    50% { transform: scale(1.04, .93) skewX(-2deg); }
+    75% { transform: scale(.97, 1.1) skewX(1deg); }
+  }
+  .pulse { animation: glowPulse 2.6s ease-in-out infinite; }
+  @keyframes glowPulse { 0%, 100% { opacity: .7; } 40% { opacity: 1; } 60% { opacity: .82; } }
+  .candle { transform-box: fill-box; transform-origin: 50% 100%; animation: candle 1.6s ease-in-out infinite; }
+  @keyframes candle { 0%,100% { transform: scale(1,1); } 30% { transform: scale(.9,1.12) skewX(3deg); } 60% { transform: scale(1.05,.95) skewX(-2deg); } }
+  .mote { animation: drift 10s ease-in-out infinite; }
+  @keyframes drift {
+    0% { transform: translate(0, 0); opacity: 0; }
+    20% { opacity: .9; }
+    50% { transform: translate(12px, -18px); opacity: .55; }
+    80% { opacity: .85; }
+    100% { transform: translate(-6px, -38px); opacity: 0; }
+  }
+  .steam { animation: steam 3.5s ease-in-out infinite; }
+  .steam.s2 { animation-delay: -1.7s; }
+  @keyframes steam { 0% { transform: translateY(4px); opacity: 0; } 40% { opacity: .5; } 100% { transform: translateY(-16px); opacity: 0; } }
+  .reader-head { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-1.6deg); } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 980px) {
+    .hall { grid-template-columns: 1fr 1fr; grid-template-areas: "scene scene" "want done"; align-items: start; gap: 18px 14px; }
+    .case { margin-top: 26px; }
+  }
+  @media (max-width: 600px) {
+    .hall { grid-template-columns: 1fr; grid-template-areas: "scene" "want" "done"; }
+    .books { min-height: calc(var(--row) * 2); }
+    .lectern .btn { flex: 1 1 100%; justify-content: center; }
+    .toast { bottom: 190px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>The Reading Hall</h1>
+  <p class="subtitle">A quiet place for the books you've loved, and the ones still waiting.</p>
+</header>
+
+<main class="hall">
+  <section class="case" id="wantCase" aria-labelledby="wantPlaque">
+    <div class="crown" aria-hidden="true"></div>
+    <div class="picture-lamp" aria-hidden="true"></div>
+    <span class="plaque" id="wantPlaque">To Be Read · 0</span>
+    <div class="books" id="wantBooks">
+      <p class="empty-note" id="wantEmpty">An empty shelf, waiting for its first story.</p>
+    </div>
+    <div class="plinth" aria-hidden="true"></div>
+  </section>
+
+  <div class="scene-wrap">
+    <div class="stage">
+      <svg class="scene" id="scene" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A long, dim library hall lined with two stories of books, a glowing window at the far end, a stone fireplace, hanging lanterns, and a frog in glasses and a cardigan reading in a velvet wingback chair beside a lamp and a potted palm">
+        <defs>
+          <radialGradient id="vaultG" gradientUnits="userSpaceOnUse" cx="500" cy="380" r="640">
+            <stop offset="0" stop-color="#9a7048"/><stop offset=".22" stop-color="#4f331e"/><stop offset=".6" stop-color="#22140a"/><stop offset="1" stop-color="#100804"/>
+          </radialGradient>
+          <linearGradient id="floorG" gradientUnits="userSpaceOnUse" x1="0" y1="700" x2="0" y2="445">
+            <stop offset="0" stop-color="#1c1108"/><stop offset=".55" stop-color="#3a2514"/><stop offset="1" stop-color="#94704a"/>
+          </linearGradient>
+          <linearGradient id="winG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffeac0"/><stop offset="1" stop-color="#f6c886"/>
+          </linearGradient>
+          <radialGradient id="winGlow">
+            <stop offset="0" stop-color="#ffe9bc" stop-opacity=".9"/><stop offset=".3" stop-color="#ffd08a" stop-opacity=".38"/><stop offset="1" stop-color="#ffc070" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sheenG" gradientUnits="userSpaceOnUse" x1="0" y1="445" x2="0" y2="700">
+            <stop offset="0" stop-color="#ffdca0" stop-opacity=".6"/><stop offset="1" stop-color="#ffdca0" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="runnerG" gradientUnits="userSpaceOnUse" x1="0" y1="660" x2="0" y2="450">
+            <stop offset="0" stop-color="#4a1210"/><stop offset=".55" stop-color="#6a2a1c"/><stop offset="1" stop-color="#a88058"/>
+          </linearGradient>
+          <radialGradient id="fireGlow">
+            <stop offset="0" stop-color="#ff9a3c" stop-opacity=".62"/><stop offset=".45" stop-color="#ff7a2a" stop-opacity=".2"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="lampGlow">
+            <stop offset="0" stop-color="#ffc870" stop-opacity=".6"/><stop offset=".4" stop-color="#ffb060" stop-opacity=".18"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="candleGlow">
+            <stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="fireboxG" cx=".5" cy=".85" r=".8">
+            <stop offset="0" stop-color="#8a3008"/><stop offset=".4" stop-color="#2a0e04"/><stop offset="1" stop-color="#0a0503"/>
+          </radialGradient>
+          <radialGradient id="rugG">
+            <stop offset="0" stop-color="#94382a"/><stop offset=".55" stop-color="#6a1e18"/><stop offset=".85" stop-color="#4a1212"/><stop offset="1" stop-color="#2e0a0a"/>
+          </radialGradient>
+          <linearGradient id="paintG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#232c40"/><stop offset=".6" stop-color="#5a4232"/><stop offset="1" stop-color="#2a1e14"/>
+          </linearGradient>
+          <radialGradient id="velvet" cx=".62" cy=".3" r=".95">
+            <stop offset="0" stop-color="#a23438"/><stop offset=".45" stop-color="#6a161b"/><stop offset="1" stop-color="#2a0609"/>
+          </radialGradient>
+          <linearGradient id="velvetSide" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#2a0608"/><stop offset="1" stop-color="#4a0e12"/>
+          </linearGradient>
+          <radialGradient id="skin" cx=".5" cy=".72" r=".75">
+            <stop offset="0" stop-color="#f2c8a0"/><stop offset=".7" stop-color="#d49a72"/><stop offset="1" stop-color="#a87050"/>
+          </radialGradient>
+          <radialGradient id="frogSkin" cx=".42" cy=".3" r=".85">
+            <stop offset="0" stop-color="#9ccc66"/><stop offset=".55" stop-color="#5e9440"/><stop offset="1" stop-color="#355e24"/>
+          </radialGradient>
+          <linearGradient id="hairG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4a2e1c"/><stop offset=".55" stop-color="#2e1c12"/><stop offset="1" stop-color="#1e120a"/>
+          </linearGradient>
+          <linearGradient id="marble" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f4eee2"/><stop offset="1" stop-color="#9c927f"/>
+          </linearGradient>
+          <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#5a3a12"/><stop offset=".35" stop-color="#f0d080"/><stop offset=".6" stop-color="#b08a3c"/><stop offset="1" stop-color="#4a2e0e"/>
+          </linearGradient>
+          <linearGradient id="shadeG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffecc0"/><stop offset=".55" stop-color="#f6bc6a"/><stop offset="1" stop-color="#c87a34"/>
+          </linearGradient>
+          <linearGradient id="leafG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4f8440"/><stop offset="1" stop-color="#21401c"/>
+          </linearGradient>
+          <linearGradient id="potG" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#2a1a0c"/><stop offset=".38" stop-color="#a07a3a"/><stop offset=".55" stop-color="#e2c27a"/><stop offset=".7" stop-color="#7a5a26"/><stop offset="1" stop-color="#1e1208"/>
+          </linearGradient>
+          <linearGradient id="terraG" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#4a2414"/><stop offset=".45" stop-color="#9a5a34"/><stop offset="1" stop-color="#3a1c10"/>
+          </linearGradient>
+          <linearGradient id="walnut" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1e1007"/><stop offset=".5" stop-color="#5a3a22"/><stop offset="1" stop-color="#1e1007"/>
+          </linearGradient>
+          <radialGradient id="tableTop" cx=".4" cy=".3" r=".8">
+            <stop offset="0" stop-color="#8a5a34"/><stop offset="1" stop-color="#3a2214"/>
+          </radialGradient>
+          <linearGradient id="lanternGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff2c8"/><stop offset="1" stop-color="#f0a040"/>
+          </linearGradient>
+          <linearGradient id="foldShade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".35"/>
+          </linearGradient>
+          <radialGradient id="vignetteG" cx=".5" cy=".46" r=".78">
+            <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".78"/>
+          </radialGradient>
+          <pattern id="plaid" width="26" height="26" patternUnits="userSpaceOnUse">
+            <rect width="26" height="26" fill="#a8782a"/>
+            <rect y="9" width="26" height="7" fill="#2f4a33" opacity=".6"/>
+            <rect x="9" width="7" height="26" fill="#2f4a33" opacity=".5"/>
+            <path d="M21 0V26M0 4H26" stroke="#7a1c1c" stroke-width="1.6"/>
+          </pattern>
+          <pattern id="knit" width="6" height="7" patternUnits="userSpaceOnUse">
+            <path d="M0 0l3 3.5L6 0M0 3.5l3 3.5 3-3.5" stroke="#000" stroke-opacity=".2" fill="none"/>
+          </pattern>
+          <filter id="blur3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+          <filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+          <g id="lantern">
+            <rect x="-2.5" y="0" width="5" height="7" fill="#8a6a2c"/>
+            <path d="M-16,15 L16,15 L10,6 L-10,6Z" fill="url(#brass)"/>
+            <rect x="-13" y="15" width="26" height="40" fill="url(#lanternGlass)"/>
+            <path d="M-13,15V55M0,15V55M13,15V55" stroke="#4a2e0e" stroke-width="2"/>
+            <path d="M-16,55 L16,55 L8,63 L-8,63Z" fill="url(#brass)"/>
+            <circle cx="0" cy="67" r="3" fill="#b08a3c"/>
+          </g>
+          <g id="bust">
+            <rect x="-22" y="-12" width="44" height="12" fill="#1e1208"/>
+            <rect x="-17" y="-112" width="34" height="100" fill="url(#walnut)"/>
+            <rect x="-21" y="-121" width="42" height="9" fill="#5a3a22"/>
+            <path d="M-24,-121 C-24,-141 -14,-149 0,-149 C14,-149 24,-141 24,-121Z" fill="url(#marble)"/>
+            <rect x="-6" y="-160" width="12" height="13" fill="#cfc6b4"/>
+            <ellipse cx="0" cy="-170" rx="11" ry="14" fill="url(#marble)"/>
+            <path d="M-11,-174 C-10,-188 10,-188 11,-174 C6,-180 -6,-180 -11,-174Z" fill="#c8bca4"/>
+          </g>
+          <g id="bustSil" fill="currentColor">
+            <rect x="-22" y="-12" width="44" height="12"/>
+            <rect x="-17" y="-112" width="34" height="100"/>
+            <rect x="-21" y="-121" width="42" height="9"/>
+            <path d="M-24,-121 C-24,-141 -14,-149 0,-149 C14,-149 24,-141 24,-121Z"/>
+            <rect x="-6" y="-160" width="12" height="13"/>
+            <ellipse cx="0" cy="-170" rx="11" ry="14"/>
+          </g>
+        </defs>
+        <g id="world"></g>
+      </svg>
+      <svg class="rays" id="rays" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="shaftG" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="700">
+            <stop offset="0" stop-color="#ffe4aa" stop-opacity=".75"/><stop offset=".55" stop-color="#ffd890" stop-opacity=".28"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="beamEndG" gradientUnits="userSpaceOnUse" x1="0" y1="370" x2="0" y2="690">
+            <stop offset="0" stop-color="#ffe6b0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe6b0" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="blur14" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+        </defs>
+        <g id="raysG" filter="url(#blur14)"></g>
+      </svg>
+      <svg class="motes" id="motes" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    </div>
+    <div class="now-reading" id="nowReading"></div>
+    <div class="year-plaque" id="yearPlaque"></div>
+  </div>
+
+  <section class="case" id="doneCase" aria-labelledby="donePlaque">
+    <div class="crown" aria-hidden="true"></div>
+    <div class="picture-lamp" aria-hidden="true"></div>
+    <span class="plaque" id="donePlaque">Finished · 0</span>
+    <div class="books" id="doneBooks">
+      <p class="empty-note" id="doneEmpty">No finished books yet. Your first one will live here.</p>
+    </div>
+    <div class="plinth" aria-hidden="true"></div>
+  </section>
+</main>
+
+<nav class="lectern" aria-label="Library actions">
+  <button class="btn" id="btnWant" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    Add a book to read
+  </button>
+  <button class="btn" id="btnLog" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4C12 4 6 9 5 19"/><path d="M20 4c-1 6-5 10-11 11"/><path d="M4 20l2-2"/></svg>
+    Log a finished book
+  </button>
+  <button class="btn primary" id="btnMark" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/><path d="M15 11l2 2 3-4"/></svg>
+    I finished one
+  </button>
+</nav>
+
+<footer>
+  Your library is kept in this browser.
+  <button type="button" id="btnExport">Export backup</button> ·
+  <button type="button" id="btnImport">Import backup</button>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Add to Want -->
+<dialog id="dlgWant" aria-labelledby="dlgWantTitle">
+  <form class="dlg" id="formWant">
+    <h2 id="dlgWantTitle">A book for the shelf</h2>
+    <p class="hint">Something you'd like to read someday.</p>
+    <div class="field">
+      <label class="lbl" for="wTitle">Find the book</label>
+      <input type="text" id="wTitle" required autocomplete="off" placeholder="Start typing a title or author…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wResults">
+      <ul class="results" id="wResults" role="listbox" aria-label="Matching books" hidden></ul>
+      <p class="search-hint">Pick a match so the spelling and cover are right, or just type it in.</p>
+    </div>
+    <div class="picked" id="wPicked" hidden></div>
+    <label class="field"><span>Author</span><input type="text" id="wAuthor" autocomplete="off" placeholder="Optional"></label>
+    <label class="check"><input type="checkbox" id="wReadNow"> Start reading it now <span>(the frog will hold it)</span></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn green">Place on shelf</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Finished form (log new or finish existing) -->
+<dialog id="dlgFinish" aria-labelledby="dlgFinishTitle">
+  <form class="dlg" id="formFinish">
+    <h2 id="dlgFinishTitle">Finished!</h2>
+    <p class="hint" id="finishHint">Well read. Set down a few thoughts while they're fresh.</p>
+    <input type="hidden" id="fId">
+    <div class="field">
+      <label class="lbl" for="fTitle">Find the book</label>
+      <input type="text" id="fTitle" required autocomplete="off" placeholder="Start typing a title or author…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fResults">
+      <ul class="results" id="fResults" role="listbox" aria-label="Matching books" hidden></ul>
+    </div>
+    <div class="picked" id="fPicked" hidden></div>
+    <label class="field"><span>Author</span><input type="text" id="fAuthor" autocomplete="off" placeholder="Optional"></label>
+    <label class="field"><span>Date finished</span><input type="date" id="fDate"></label>
+    <div class="field"><span id="fStarsLbl">Rating</span><div class="stars" id="fStars" aria-labelledby="fStarsLbl"></div></div>
+    <label class="field"><span>Your thoughts</span><textarea id="fThoughts" placeholder="What stayed with you? A favorite line, a character, how it made you feel…"></textarea></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button type="submit" class="btn primary">Shelve it</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Pick a want book to finish -->
+<dialog id="dlgPick" aria-labelledby="dlgPickTitle">
+  <div class="dlg">
+    <h2 id="dlgPickTitle">Which one did you finish?</h2>
+    <p class="hint" id="pickHint">Choose a book from your To Be Read shelf.</p>
+    <ul class="pick-list" id="pickList"></ul>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="pickOther">It's not on the shelf</button>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Book detail -->
+<dialog id="dlgDetail" aria-labelledby="detailTitle">
+  <div class="dlg" id="detailBody"></div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEY = 'cozyLibrary.v1';
+  const PALETTE = ['#6e1f22', '#2f4a33', '#22304f', '#8a5f1c', '#4e2a4a', '#6b4226', '#2f5560', '#7a3b2a', '#3d3a5c', '#5a5a24'];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Color helpers ----------
+  const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgbToHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const luminance = (hex) => { const [r, g, b] = hexToRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h / 6, s, l];
+  }
+  function hslToRgb(h, s, l) {
+    if (s === 0) return [l * 255, l * 255, l * 255];
+    const f = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255];
+  }
+  function mulberry32(a) {
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // ---------- Storage ----------
+  let state = { books: [] };
+
+  function cleanBook(b) {
+    if (!b || typeof b.title !== 'string' || !b.title.trim()) return null;
+    return {
+      id: typeof b.id === 'string' && b.id ? b.id : newId(),
+      title: b.title.trim(),
+      author: typeof b.author === 'string' ? b.author.trim() : '',
+      status: ['want', 'reading', 'finished'].includes(b.status) ? b.status : 'want',
+      addedAt: typeof b.addedAt === 'number' ? b.addedAt : Date.now(),
+      startedAt: typeof b.startedAt === 'number' ? b.startedAt : null,
+      finishedAt: typeof b.finishedAt === 'string' ? b.finishedAt : null,
+      rating: Number.isInteger(b.rating) && b.rating >= 0 && b.rating <= 5 ? b.rating : 0,
+      thoughts: typeof b.thoughts === 'string' ? b.thoughts : '',
+      coverId: Number.isInteger(b.coverId) ? b.coverId : null,
+      olKey: typeof b.olKey === 'string' ? b.olKey : '',
+      year: Number.isInteger(b.year) ? b.year : null,
+      color: typeof b.color === 'string' && /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : null
+    };
+  }
+
+  function coverUrl(id, size) { return `https://covers.openlibrary.org/b/id/${id}-${size}.jpg`; }
+  function coverThumb(id) {
+    if (!id) return el('span', { class: 'nocover', 'aria-hidden': 'true' });
+    const img = el('img', { class: 'cover-s', src: coverUrl(id, 'S'), alt: '', loading: 'lazy' });
+    img.addEventListener('error', () => img.replaceWith(el('span', { class: 'nocover', 'aria-hidden': 'true' })));
+    return img;
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data && Array.isArray(data.books)) state.books = data.books.map(cleanBook).filter(Boolean);
+    } catch (e) { /* storage unavailable: keep in memory */ }
+    oneReader();
+  }
+
+  // The frog reads one book at a time; any extras go back on the To Be Read shelf
+  function oneReader() {
+    const r = state.books.filter((b) => b.status === 'reading').sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+    r.slice(1).forEach((b) => { b.status = 'want'; b.startedAt = null; });
+  }
+  function current() { return state.books.find((b) => b.status === 'reading') || null; }
+
+  let warnedSave = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) {
+      if (!warnedSave) { toast("This browser won't let me save. Use Export to keep a backup."); warnedSave = true; }
+    }
+  }
+
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function today() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function hash(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function find(id) { return state.books.find((b) => b.id === id); }
+
+  // ---------- DOM helper ----------
+  function el(tag, props = {}, ...children) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'style') n.setAttribute('style', v);
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const c of children) if (c != null) n.append(c);
+    return n;
+  }
+
+  // ---------- Spine color from the real cover ----------
+  function spineTone(r, g, b) {
+    let [h, s, l] = rgbToHsl(r, g, b);
+    s = Math.min(s, 0.7);
+    l = Math.max(0.15, Math.min(l, 0.6));
+    return rgbToHex(hslToRgb(h, s, l));
+  }
+  function extractColor(coverId) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          if (img.naturalWidth < 5) return resolve(null);
+          const c = document.createElement('canvas');
+          const w = (c.width = 24), h = (c.height = 36);
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          const d = ctx.getImageData(0, 0, w, h).data;
+          const buckets = new Map();
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 510;
+            if (l > 0.93 || l < 0.05) continue;
+            const wgt = 0.35 + (max - min) / 255;
+            const key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5);
+            const e = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+            e.n += wgt; e.r += r * wgt; e.g += g * wgt; e.b += b * wgt;
+            buckets.set(key, e);
+          }
+          let best = null;
+          for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
+          resolve(best ? spineTone(best.r / best.n, best.g / best.n, best.b / best.n) : null);
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = coverUrl(coverId, 'S') + '?default=false';
+    });
+  }
+  const colorPending = new Set(), colorFailed = new Set();
+  function ensureColors() {
+    for (const b of state.books) {
+      if (!b.coverId || b.color || colorPending.has(b.id) || colorFailed.has(b.id)) continue;
+      colorPending.add(b.id);
+      extractColor(b.coverId).then((c) => {
+        colorPending.delete(b.id);
+        const book = find(b.id);
+        if (!book) return;
+        if (!c) { colorFailed.add(b.id); return; }
+        book.color = c;
+        save();
+        const old = spineEl(book.id);
+        if (old) old.replaceWith(spineFor(book));
+        if (book.status === 'reading') updateFrog();
+      });
+    }
+  }
+
+  // ---------- Rendering ----------
+  function spineFor(book) {
+    const h = hash(book.title + '|' + book.author);
+    const color = book.color || PALETTE[h % PALETTE.length];
+    const height = 88 + (h >> 3) % 21;   // 88–108px
+    const width = 26 + (h >> 7) % 14;    // 26–39px
+    const style = ['a', 'b', 'c'][(h >> 11) % 3];
+    const label = book.title + (book.author ? ' by ' + book.author : '');
+    const surname = book.author ? book.author.split(',')[0].trim().split(/\s+/).pop() : '';
+
+    // Fit the title: one line if it can be read at 9px+, otherwise two lines on wider spines
+    const avail = height - 30 - (style === 'b' ? 14 : 0);
+    const chars = book.title.length;
+    let fs = avail / (chars * 0.56), two = false;
+    if (fs < 9 && width >= 30) {
+      const fs2 = Math.min((avail * 2) / (chars * 0.6), (width - 8) / 2.2);
+      if (fs2 > fs) { fs = fs2; two = true; }
+    }
+    fs = Math.max(8, Math.min(11.5, fs));
+    const showAuthor = surname && !two && height >= 96 && chars * 0.56 * fs + 34 + surname.length * 6 <= avail + 30;
+
+    const b = el('button', {
+      class: `spine sp-${style}` + (luminance(color) > 0.5 ? ' light' : ''),
+      type: 'button', 'data-id': book.id, 'aria-label': label,
+      style: `--c:${color};--h:${height}px;--w:${width}px;--fs:${fs.toFixed(1)}px`
+    }, el('span', { class: 't' + (two ? ' two' : ''), text: book.title }), showAuthor ? el('span', { class: 'au', text: surname }) : null);
+    if (h % 11 === 0) b.classList.add('lean');
+    return b;
+  }
+
+  function render() {
+    const want = state.books.filter((b) => b.status === 'want').sort((a, b) => a.addedAt - b.addedAt);
+    const done = state.books.filter((b) => b.status === 'finished')
+      .sort((a, b) => (a.finishedAt || '').localeCompare(b.finishedAt || '') || a.addedAt - b.addedAt);
+
+    fillShelf($('wantBooks'), want, $('wantEmpty'));
+    fillShelf($('doneBooks'), done, $('doneEmpty'));
+    $('wantPlaque').textContent = `To Be Read · ${want.length}`;
+    $('donePlaque').textContent = `Finished · ${done.length}`;
+
+    const year = String(new Date().getFullYear());
+    const thisYear = done.filter((b) => (b.finishedAt || '').startsWith(year)).length;
+    const msg =
+      thisYear === 0 ? "The fire's lit. A good time to begin." :
+      thisYear < 3 ? 'A fine start. The shelf is warming up.' :
+      thisYear < 10 ? 'The shelves are filling nicely.' :
+      thisYear < 25 ? 'A true regular of the reading hall.' :
+      'The library itself is impressed.';
+    const plaque = $('yearPlaque');
+    plaque.textContent = '';
+    plaque.append(`Finished in ${year}: ${thisYear} ${thisYear === 1 ? 'book' : 'books'}`, el('small', { text: msg }));
+    renderNowReading();
+    updateFrog();
+    ensureColors();
+  }
+
+  function bookColor(b) { return b.color || PALETTE[hash(b.title + '|' + b.author) % PALETTE.length]; }
+  const darken = (hex, k) => rgbToHex(hexToRgb(hex).map((v) => v * k));
+
+  // The book in the frog's hands shows the current book's colors and real cover
+  function updateFrog() {
+    const img = $('fbImg');
+    if (!img) return;
+    const book = current();
+    const c = book ? bookColor(book) : '#7a2427';
+    $('fbFront').setAttribute('fill', c);
+    $('fbBack').setAttribute('fill', darken(c, 0.72));
+    $('fbSpine').setAttribute('fill', darken(c, 0.5));
+    const showCover = !!(book && book.coverId);
+    if (showCover) img.setAttribute('href', coverUrl(book.coverId, 'M'));
+    img.setAttribute('visibility', showCover ? 'visible' : 'hidden');
+    $('fbGiltR').setAttribute('visibility', showCover ? 'hidden' : 'visible');
+    const rd = $('reader');
+    if (rd) rd.setAttribute('aria-label', book ? `The frog is reading ${book.title}` : 'The frog is waiting for a book');
+  }
+
+  function renderNowReading() {
+    const nr = $('nowReading');
+    nr.textContent = '';
+    const book = current();
+    if (book) {
+      nr.append(
+        book.coverId ? coverThumb(book.coverId) : el('span', { class: 'swatch', style: `background:${bookColor(book)};width:40px;height:60px` }),
+        el('div', { class: 'nr-text' },
+          el('span', { class: 'nr-label', text: 'The frog is reading' }),
+          el('strong', { text: book.title }),
+          book.author ? el('em', { text: book.author }) : null),
+        el('div', { class: 'nr-actions' },
+          el('button', { type: 'button', class: 'btn small', text: 'Details', onclick: () => openDetail(book.id) }),
+          el('button', { type: 'button', class: 'btn primary small', text: 'Finished it', onclick: () => openFinish(book) }))
+      );
+    } else {
+      nr.append(
+        el('div', { class: 'nr-text' },
+          el('span', { class: 'nr-label', text: 'The frog is reading' }),
+          el('strong', { text: 'Nothing yet' }),
+          el('em', { text: 'Hand it the book you’re on, and it will read along with you.' })),
+        el('div', { class: 'nr-actions' },
+          el('button', { type: 'button', class: 'btn small', text: 'Choose a book', onclick: () => openPick('read') }))
+      );
+    }
+  }
+
+  function fillShelf(container, books, emptyNote) {
+    container.textContent = '';
+    container.append(emptyNote);
+    emptyNote.hidden = books.length > 0;
+    for (const b of books) container.append(spineFor(b));
+  }
+
+  function spineEl(id) { return document.querySelector(`.spine[data-id="${CSS.escape(id)}"]`); }
+
+  // ---------- The painted hall ----------
+  function buildScene() {
+    const rnd = mulberry32(1116);
+    const R = (a, b) => a + (b - a) * rnd();
+    const VP = { x: 500, y: 400 }, K = 0.38, Z = 15, HAZE = [162, 122, 78];
+    const WL = -40, WR = 1040, FLOOR = 700, CORNICE = 44, GAL_BOT = 318, GAL_TOP = 300, RAIL = 258, PLINTH = 672;
+    const sc = (z) => 1 / (1 + K * z);
+    const P = (x, y, z) => { const k = sc(z); return [VP.x + (x - VP.x) * k, VP.y + (y - VP.y) * k]; };
+    const n1 = (v) => Math.round(v * 10) / 10;
+    const poly = (pts) => 'M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z';
+    const line = (a, b) => `M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}`;
+    const wq = (x, y1, y2, z1, z2) => poly([P(x, y1, z1), P(x, y1, z2), P(x, y2, z2), P(x, y2, z1)]);
+    const zq = (x1, x2, y1, y2, z) => poly([P(x1, y1, z), P(x2, y1, z), P(x2, y2, z), P(x1, y2, z)]);
+    const yq = (x1, x2, y, z1, z2) => poly([P(x1, y, z1), P(x2, y, z1), P(x2, y, z2), P(x1, y, z2)]);
+    const fogT = (z) => Math.min(1, Math.pow(Math.max(0, z) / Z, 1.1)) * 0.8;
+    const fog = (hex, z) => { const c = hexToRgb(hex), t = fogT(z); return rgbToHex(c.map((v, i) => v + (HAZE[i] - v) * t)); };
+    const layer = () => {
+      const m = new Map();
+      return {
+        add(fill, d) { if (!m.has(fill)) m.set(fill, []); m.get(fill).push(d); },
+        html(attrs = '') { let o = ''; for (const [fill, ds] of m) o += `<path fill="${fill}" ${attrs} d="${ds.join('')}"/>`; return o; }
+      };
+    };
+    const place = (x, z, k, inner, extra = '') => {
+      const p = P(x, FLOOR, z), s = sc(z) * k;
+      return `<g transform="translate(${n1(p[0])} ${n1(p[1])}) scale(${s.toFixed(3)})" ${extra}>${inner}</g>`;
+    };
+    const ell = (cx, cz, rx, rz, y = FLOOR, n = 60) => {
+      const pts = [];
+      for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; pts.push(P(cx + rx * Math.cos(a), y, cz + rz * Math.sin(a))); }
+      return poly(pts);
+    };
+    const S = [];
+
+    // Vaulted wooden ceiling
+    S.push('<rect x="-60" y="-60" width="1120" height="820" fill="url(#vaultG)"/>');
+    const arch = (th) => [500 + 520 * Math.cos(th), CORNICE - 390 * Math.sin(th)];
+    let lon = '';
+    for (let i = 1; i < 30; i++) { const a = arch(Math.PI * i / 30); lon += line(P(a[0], a[1], -0.4), P(a[0], a[1], Z)); }
+    S.push(`<path d="${lon}" stroke="#0a0603" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`);
+    for (let k = Z; k >= 0; k--) {
+      const pts = [];
+      for (let i = 0; i <= 36; i++) { const a = arch(Math.PI * i / 36); pts.push(P(a[0], a[1], k)); }
+      const d = 'M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join('L');
+      const w = 16 * sc(k);
+      S.push(`<path d="${d}" stroke="#000" stroke-opacity=".45" stroke-width="${n1(w * 1.7)}" fill="none"/><path d="${d}" stroke="${fog('#5e3c22', k)}" stroke-width="${n1(w)}" fill="none"/>`);
+    }
+
+    // Far wall with its tall arched window
+    const fw = [P(WL, FLOOR, Z), P(WL, CORNICE, Z)];
+    for (let i = 36; i >= 0; i--) { const a = arch(Math.PI * i / 36); fw.push(P(a[0], a[1], Z)); }
+    fw.push(P(WR, CORNICE, Z), P(WR, FLOOR, Z));
+    S.push(`<path d="${poly(fw)}" fill="${fog('#4a3220', Z)}"/>`);
+    const archY = (x) => 170 - 100 * Math.sqrt(Math.max(0, 1 - ((x - 500) / 100) ** 2));
+    const win = [P(400, 330, Z), P(400, 170, Z)];
+    for (let i = 0; i <= 24; i++) { const th = Math.PI - Math.PI * i / 24; win.push(P(500 + 100 * Math.cos(th), 170 - 100 * Math.sin(th), Z)); }
+    win.push(P(600, 170, Z), P(600, 330, Z));
+    S.push(`<path d="${poly(win)}" fill="url(#winG)"/>`);
+    let mull = '';
+    for (const x of [450, 500, 550]) mull += line(P(x, archY(x), Z), P(x, 330, Z));
+    for (const y of [170, 230, 285]) mull += line(P(400, y, Z), P(600, y, Z));
+    S.push(`<path d="${mull}" stroke="#3a2414" stroke-width="1.4" fill="none"/>`);
+
+    // Polished floorboards
+    S.push(`<path d="${yq(WL - 200, WR + 200, FLOOR, -0.5, Z)}" fill="url(#floorG)"/>`);
+    let planks = '';
+    for (let x = WL - 180; x < WR + 180; x += 30) {
+      planks += line(P(x, FLOOR, -0.5), P(x, FLOOR, Z));
+      let z = R(-0.5, 1.5);
+      while (z < Z) { planks += line(P(x, FLOOR, z), P(x + 30, FLOOR, z)); z += R(1.4, 2.6); }
+    }
+    S.push(`<path d="${planks}" stroke="#080402" stroke-opacity=".55" stroke-width=".9" fill="none"/>`);
+    S.push(`<path d="${poly([P(440, FLOOR, Z), P(560, FLOOR, Z), P(680, FLOOR, 0.8), P(320, FLOOR, 0.8)])}" fill="url(#sheenG)" filter="url(#blur8)" style="mix-blend-mode:screen"/>`);
+    S.push(`<path d="${yq(420, 580, FLOOR, 1.7, Z - 1)}" fill="url(#runnerG)"/>`);
+    S.push(`<path d="${yq(433, 567, FLOOR, 1.8, Z - 1.1)}" fill="none" stroke="#c9a060" stroke-opacity=".45" stroke-width="1.2"/>`);
+
+    // Two stories of bookcases down both walls
+    const BOOKS = ['#5a1d16', '#6b2a1a', '#3d2214', '#7a4a24', '#4a3020', '#2e2a22', '#23301f', '#1f2a35', '#6e5232', '#8a6a42', '#3a1a1a', '#54402a', '#b49a6a', '#2b1d14', '#4a1c22', '#2a3a2a'];
+    const rows = [];
+    for (let i = 0; i < 6; i++) rows.push([PLINTH - (i + 1) * 59, PLINTH - i * 59]);
+    for (let i = 0; i < 4; i++) rows.push([GAL_TOP - 8 - (i + 1) * 61, GAL_TOP - 8 - i * 61]);
+    const sides = [{ x: WL, d: 1 }, { x: WR, d: -1 }];
+    const back = layer(), plinth = layer(), books = layer(), gilt = layer(), shadeL = layer(), boards = layer();
+    for (const sd of sides) {
+      for (let k = 0; k < Z; k++) {
+        const zm = k + 0.5;
+        back.add(fog('#150c06', zm), wq(sd.x, CORNICE, FLOOR, k - (k === 0 ? 0.5 : 0), k + 1));
+        plinth.add(fog('#3a2414', zm), wq(sd.x, PLINTH, FLOOR, k - (k === 0 ? 0.5 : 0), k + 1));
+        plinth.add(fog('#8a5a34', zm), wq(sd.x, PLINTH, PLINTH + 3, k - (k === 0 ? 0.5 : 0), k + 1));
+        const spread = Math.max(1, (1 + K * zm) / 2.2);
+        for (const [yT, yB] of rows) {
+          let z = k + 0.1 - (k === 0 ? 0.5 : 0);
+          while (z < k + 0.89) {
+            let dz = R(0.03, 0.06) * spread;
+            if (z + dz > k + 0.9) dz = k + 0.9 - z;
+            const h = (yB - yT - 12) * R(0.68, 0.97), top = yB - 6 - h;
+            books.add(fog(BOOKS[(rnd() * BOOKS.length) | 0], zm), wq(sd.x, top, yB - 6, z, z + dz));
+            if (zm < 7 && rnd() < 0.55) {
+              const g = fog('#c9a45a', zm);
+              gilt.add(g, wq(sd.x, top + 5, top + 7, z + dz * 0.15, z + dz * 0.85));
+              gilt.add(g, wq(sd.x, yB - 16, yB - 14, z + dz * 0.15, z + dz * 0.85));
+            }
+            z += dz + (rnd() < 0.07 ? dz * 0.8 : 0.003 * spread);
+          }
+          shadeL.add('#000', wq(sd.x, yT, yT + 18, k - (k === 0 ? 0.5 : 0), k + 1));
+          boards.add(fog('#5e3a20', zm), wq(sd.x, yB - 6, yB, k - (k === 0 ? 0.5 : 0), k + 1));
+          boards.add(fog('#a07044', zm), wq(sd.x, yB - 6, yB - 5, k - (k === 0 ? 0.5 : 0), k + 1));
+        }
+      }
+    }
+    S.push(back.html(), plinth.html(), books.html(), gilt.html(), shadeL.html('fill-opacity=".45"'), boards.html());
+
+    // Carved piers between the bays
+    const pier = (sd, k, part) => {
+      const za = k - 0.1, zb = k + 0.1, xf = sd.x + 36 * sd.d;
+      const [y1, y2] = part === 'upper' ? [CORNICE, GAL_TOP] : [GAL_BOT, FLOOR];
+      let o = `<path fill="${fog('#33200f', k)}" d="${zq(sd.x, xf, y1, y2, za)}"/>`;
+      o += `<path fill="${fog('#52331d', k)}" d="${wq(xf, y1, y2, za, zb)}"/>`;
+      o += `<path fill="${fog('#a07a3a', k)}" d="${wq(xf, y1 + 6, y1 + 9, za, zb)}"/>`;
+      if (part === 'lower') o += `<path fill="${fog('#24140a', k)}" d="${wq(xf, FLOOR - 34, FLOOR, za, zb)}"/>`;
+      return o;
+    };
+    for (let k = Z; k >= 0; k--) for (const sd of sides) { S.push(pier(sd, k, 'upper')); if (k >= 1) S.push(pier(sd, k, 'lower')); }
+
+    // Gallery walkway, railing and cornice
+    const gal = layer(), rail = layer();
+    for (const sd of sides) {
+      const xg = sd.x + 48 * sd.d, xc = sd.x + 44 * sd.d;
+      for (let k = -1; k < Z; k++) {
+        const zm = Math.max(0, k + 0.5), z1 = Math.max(-0.5, k), z2 = k + 1;
+        gal.add(fog('#0c0603', zm), yq(sd.x, xg, GAL_BOT, z1, z2));
+        gal.add(fog('#4a2e1a', zm), wq(xg, GAL_TOP, GAL_BOT, z1, z2));
+        gal.add(fog('#b08a4a', zm), wq(xg, GAL_TOP + 3, GAL_TOP + 5, z1, z2));
+        rail.add(fog('#3a2414', zm), wq(xg, RAIL, RAIL + 6, z1, z2));
+        gal.add(fog('#5a3a22', zm), wq(xc, CORNICE - 18, CORNICE + 4, z1, z2));
+        gal.add(fog('#b08a4a', zm), wq(xc, CORNICE + 2, CORNICE + 4, z1, z2));
+      }
+      let z = -0.5;
+      while (z < Z) {
+        const sp = Math.max(1, (1 + K * z) / 2.2);
+        rail.add(fog('#2e1c10', Math.round(z)), wq(xg, RAIL + 6, GAL_TOP, z, z + 0.035 * sp));
+        z += 0.16 * sp;
+      }
+    }
+    S.push(gal.html(), rail.html());
+
+    // Stone fireplace set into the left wall
+    {
+      const xc = WL + 44, zA = 0.28, zB = 1.62;
+      S.push(`<path fill="#33281f" d="${zq(WL, xc, GAL_BOT, FLOOR, zA)}"/>`);
+      S.push(`<path fill="#4d3f35" d="${wq(xc, GAL_BOT, FLOOR, zA, zB)}"/>`);
+      let st = '';
+      for (let y = GAL_BOT + 26, r = 0; y <= FLOOR; y += 26, r++) {
+        st += line(P(xc, y, zA), P(xc, y, zB));
+        for (let z = zA + (r % 2 ? 0.1 : 0.21); z < zB; z += 0.22) st += line(P(xc, y - 26, z), P(xc, y, z));
+      }
+      S.push(`<path d="${st}" stroke="#211812" stroke-opacity=".85" stroke-width="1" fill="none"/>`);
+      const op = [P(xc, FLOOR, 0.6)];
+      for (let i = 0; i <= 16; i++) { const u = i / 16; op.push(P(xc, 548 - 24 * Math.sin(Math.PI * u), 0.6 + 0.72 * u)); }
+      op.push(P(xc, FLOOR, 1.32));
+      S.push(`<path d="${poly(op)}" fill="url(#fireboxG)" stroke="#6e5c4c" stroke-width="3"/>`);
+      S.push(`<path fill="#2e241e" d="${yq(xc, xc + 70, FLOOR - 3, zA + 0.08, zB - 0.08)}"/>`);
+      const fp = P(xc - 12, FLOOR - 8, 0.96), fs = sc(0.96);
+      S.push(`<g transform="translate(${n1(fp[0])} ${n1(fp[1])}) scale(${(fs * 0.66).toFixed(3)} ${(fs * 0.95).toFixed(3)})">
+        <rect x="-40" y="-10" width="80" height="12" rx="6" fill="#4a2a14" transform="rotate(-6)"/>
+        <rect x="-38" y="-8" width="76" height="11" rx="5" fill="#3a2010" transform="rotate(8)"/>
+        <ellipse cx="0" cy="-4" rx="34" ry="6" fill="#ff7a1a" opacity=".85" filter="url(#blur3)"/>
+        <path class="flame" d="M-34,0 C-40,-22 -26,-38 -18,-56 C-14,-40 -6,-42 -4,-70 C8,-50 14,-48 16,-62 C26,-40 40,-24 34,0 Z" fill="#e8641e"/>
+        <path class="flame f2" d="M-24,0 C-28,-18 -16,-30 -10,-44 C-6,-32 0,-34 2,-52 C10,-36 18,-30 18,-40 C26,-24 28,-12 24,0 Z" fill="#f59a2c"/>
+        <path class="flame f3" d="M-14,0 C-16,-12 -8,-20 -4,-30 C0,-22 4,-24 6,-32 C12,-20 16,-10 14,0 Z" fill="#ffd66b"/>
+        <ellipse cx="0" cy="-5" rx="11" ry="5" fill="#fff1b8" opacity=".9"/></g>`);
+      S.push(`<path fill="#b08a4a" d="${wq(xc + 46, FLOOR - 16, FLOOR - 12, 0.55, 1.37)}"/>`);
+      S.push(`<path fill="#5a3a22" d="${wq(xc + 20, 498, 512, zA + 0.04, zB - 0.04)}"/><path fill="#7a5232" d="${yq(xc, xc + 20, 498, zA + 0.04, zB - 0.04)}"/>`);
+      S.push(`<path fill="#8a6a2c" d="${wq(xc + 1, 352, 470, 0.62, 1.28)}"/><path fill="url(#paintG)" d="${wq(xc + 1, 362, 460, 0.67, 1.23)}"/>`);
+      for (const z of [0.45, 1.45]) {
+        const p = P(xc + 10, 498, z), k = sc(z) * 1.1;
+        S.push(`<g transform="translate(${n1(p[0])} ${n1(p[1])}) scale(${k.toFixed(3)})"><circle cx="0" cy="-56" r="30" fill="url(#candleGlow)" style="mix-blend-mode:screen"/><rect x="-5" y="-4" width="10" height="4" fill="url(#brass)"/><rect x="-2" y="-30" width="4" height="26" fill="url(#brass)"/><rect x="-2.5" y="-50" width="5" height="20" fill="#efe2c0"/><ellipse class="candle" cx="0" cy="-56" rx="2.6" ry="6" fill="#ffd36b"/></g>`);
+      }
+      const gp = P(xc + 40, 630, 0.96);
+      S.push(`<circle class="pulse" cx="${n1(gp[0])}" cy="${n1(gp[1])}" r="${n1(340 * fs)}" fill="url(#fireGlow)" style="mix-blend-mode:screen"/>`);
+      S.push(`<path class="pulse" d="${ell(xc + 130, 0.95, 210, 0.75)}" fill="url(#fireGlow)" style="mix-blend-mode:screen"/>`);
+    }
+    for (const sd of sides) S.push(pier(sd, 0, 'lower'));
+
+    // Marble busts on pedestals along the aisle
+    const busts = [];
+    for (const sd of sides) for (let k = (sd.d > 0 ? 3 : 2); k <= 12; k++) busts.push([k, sd]);
+    busts.sort((a, b) => b[0] - a[0]);
+    for (const [k, sd] of busts) {
+      const p = P(sd.x + 84 * sd.d, FLOOR, k), s = sc(k);
+      S.push(`<g transform="translate(${n1(p[0])} ${n1(p[1])}) scale(${s.toFixed(3)})"><use href="#bust"/><use href="#bustSil" color="rgb(${HAZE.join(',')})" opacity="${fogT(k).toFixed(2)}"/></g>`);
+    }
+
+    // Hanging lanterns down the hall
+    for (const z of [11, 8, 5, 2.2]) {
+      const top = P(500, CORNICE - 390, z), at = P(500, 150, z), s = sc(z);
+      S.push(`<path d="${line(top, at)}" stroke="#140b05" stroke-width="${n1(Math.max(0.6, 2.4 * s))}"/>`);
+      S.push(`<circle cx="${n1(at[0])}" cy="${n1(at[1] + 56 * s)}" r="${n1(170 * s)}" fill="url(#lampGlow)" style="mix-blend-mode:screen"/>`);
+      S.push(`<g transform="translate(${n1(at[0])} ${n1(at[1])}) scale(${(s * 1.6).toFixed(3)})"><use href="#lantern"/></g>`);
+    }
+
+    // Window bloom and warm haze at the end of the hall
+    const wc = P(500, 250, Z);
+    S.push(`<circle cx="${n1(wc[0])}" cy="${n1(wc[1])}" r="230" fill="url(#winGlow)" style="mix-blend-mode:screen"/>`);
+
+    // ----- Foreground: rug, plants, the reader -----
+    S.push(`<path d="${ell(500, 0.85, 270, 0.62)}" fill="url(#rugG)"/>`);
+    S.push(`<path d="${ell(500, 0.85, 246, 0.56)}" fill="none" stroke="#c9a060" stroke-opacity=".6" stroke-width="2"/>`);
+    S.push(`<path d="${ell(500, 0.85, 228, 0.52)}" fill="none" stroke="#24070a" stroke-width="3"/>`);
+    S.push(`<path d="${ell(500, 0.85, 214, 0.49)}" fill="none" stroke="#c9a060" stroke-opacity=".35" stroke-width="1" stroke-dasharray="3 5"/>`);
+    S.push(`<path d="${ell(500, 0.85, 120, 0.27)}" fill="#3a1630" fill-opacity=".45" stroke="#c9a060" stroke-opacity=".5" stroke-dasharray="4 4"/>`);
+    S.push(`<path d="${ell(500, 0.85, 52, 0.12)}" fill="#b08a4a" fill-opacity=".35"/>`);
+
+    S.push(place(70, 1.9, 1.3, figTree(rnd)));
+    S.push(place(345, 0.62, 0.95, bookPile()));
+    S.push(place(500, 0.8, 0.95, chairAndReader(), 'id="reader"'));
+    S.push(place(668, 0.85, 0.95, lampTable()));
+    S.push(place(965, 0.3, 1.1, palm(rnd)));
+
+    S.push('<rect x="-20" y="-20" width="1040" height="740" fill="url(#vignetteG)"/>');
+    $('world').innerHTML = S.join('');
+
+    // Light shafts falling from high windows onto the reader, plus the end-window beam
+    const shafts = [
+      { t: [820, 905], b: [380, 525], o: 0.55 },
+      { t: [925, 990], b: [600, 705], o: 0.4 },
+      { t: [745, 782], b: [250, 305], o: 0.32 }
+    ];
+    let rays = shafts.map((s) => `<path d="M${s.t[0]} -60L${s.t[1]} -60L${s.b[1]} 700L${s.b[0]} 700Z" fill="url(#shaftG)" opacity="${s.o}"/>`).join('');
+    rays += `<path d="${poly([P(400, 170, Z), P(600, 170, Z), P(760, FLOOR, 3.5), P(240, FLOOR, 3.5)])}" fill="url(#beamEndG)" opacity=".55"/>`;
+    $('raysG').innerHTML = rays;
+
+    let motes = '';
+    for (let i = 0; i < 46; i++) {
+      const s = shafts[i % 3 === 0 ? 1 : 0], t = R(0.2, 0.95), u = rnd();
+      const x = (s.t[0] + (s.t[1] - s.t[0]) * u) * (1 - t) + (s.b[0] + (s.b[1] - s.b[0]) * u) * t;
+      const y = -60 + 760 * t;
+      motes += `<circle class="mote" cx="${n1(x)}" cy="${n1(y)}" r="${R(0.7, 1.9).toFixed(1)}" fill="#fff0c8" style="animation-delay:${(-R(0, 10)).toFixed(1)}s;animation-duration:${R(8, 13).toFixed(1)}s"/>`;
+    }
+    $('motes').innerHTML = motes;
+
+    const rd = $('reader');
+    rd.style.cursor = 'pointer';
+    rd.addEventListener('click', () => { const b = current(); if (b) openDetail(b.id); else openPick('read'); });
+  }
+
+  function chairAndReader() {
+    let tufts = '', seams = '';
+    const rowsY = [-270, -244, -218, -192, -166];
+    const pts = rowsY.map((y, r) => { const xs = []; for (let x = -72 + (r % 2 ? 18 : 0); x <= 72; x += 36) if (Math.abs(x) < 80 - (r === 0 ? 22 : 0)) xs.push([x, y]); return xs; });
+    for (let r = 0; r < pts.length; r++) for (const [x, y] of pts[r]) {
+      tufts += `<circle cx="${x}" cy="${y}" r="2.4" fill="#1a0306"/><circle cx="${x - 0.7}" cy="${y - 0.8}" r=".8" fill="#c86a6a" opacity=".5"/>`;
+      if (r + 1 < pts.length) for (const [x2, y2] of pts[r + 1]) if (Math.abs(x2 - x) === 18) seams += `M${x} ${y}L${x2} ${y2}`;
+    }
+    return `
+      <ellipse cx="0" cy="-4" rx="155" ry="16" fill="#000" opacity=".6" filter="url(#blur8)"/>
+      <path d="M-114,-32 L-109,0 L-100,0 L-98,-32Z M98,-32 L100,0 L109,0 L114,-32Z" fill="#24140a"/>
+      <path d="M-111,-30 L-107,-2 M101,-30 L103,-2" stroke="#7a5030" stroke-width="1.5"/>
+      <path d="M-94,-238 C-124,-240 -140,-206 -136,-160 L-128,-96 L-92,-100Z" fill="url(#velvetSide)"/>
+      <path d="M94,-238 C124,-240 140,-206 136,-160 L128,-96 L92,-100Z" fill="#5e1418"/>
+      <path d="M-96,-150 C-104,-248 -62,-304 0,-306 C62,-304 104,-248 96,-150 L96,-80 L-96,-80Z" fill="url(#velvet)"/>
+      <path d="${seams}" stroke="#1a0306" stroke-opacity=".55" stroke-width="1.3" fill="none"/>
+      ${tufts}
+      <path d="M-96,-150 C-104,-248 -62,-304 0,-306 C62,-304 104,-248 96,-150" fill="none" stroke="#24050a" stroke-width="3"/>
+      <path d="M20,-304 C62,-300 98,-252 97,-160" fill="none" stroke="#ff9a7a" stroke-opacity=".35" stroke-width="2"/>
+      <path d="M-96,-100 Q0,-112 96,-100 L98,-62 Q0,-54 -98,-62Z" fill="#6e1a1e"/>
+      <path d="M-90,-104 Q0,-114 90,-104" stroke="#b04a4e" stroke-opacity=".5" stroke-width="2" fill="none"/>
+      <path d="M-124,-64 L124,-64 L120,-28 Q0,-20 -120,-28Z" fill="#4a0e12"/>
+      <path d="M-118,-32 Q0,-24 118,-32" stroke="#d4aa64" stroke-opacity=".6" stroke-width="2" fill="none" stroke-dasharray="1.5 4" stroke-linecap="round"/>
+
+      <path d="M-40,-72 L-20,-72 L-22,-18 L-38,-18Z" fill="#3e6a2a"/>
+      <path d="M20,-72 L40,-72 L38,-18 L22,-18Z" fill="#4c7c33"/>
+      <path d="M-30,-20 C-42,-18 -58,-12 -60,-6 C-50,-2 -36,-4 -24,-8 C-20,-12 -22,-18 -30,-20Z" fill="#5a8c3c"/>
+      <path d="M30,-20 C42,-18 58,-12 60,-6 C50,-2 36,-4 24,-8 C20,-12 22,-18 30,-20Z" fill="#6a9c46"/>
+      <circle cx="-58" cy="-6" r="4.2" fill="#7aae52"/><circle cx="-46" cy="-3.5" r="4" fill="#7aae52"/><circle cx="-33" cy="-4.5" r="3.8" fill="#7aae52"/>
+      <circle cx="58" cy="-6" r="4.2" fill="#88bc5c"/><circle cx="46" cy="-3.5" r="4" fill="#88bc5c"/><circle cx="33" cy="-4.5" r="3.8" fill="#88bc5c"/>
+
+      <path d="M-56,-220 C-32,-236 32,-236 56,-220 L68,-112 L-68,-112Z" fill="#8a4426"/>
+      <path d="M-56,-220 C-32,-236 32,-236 56,-220 L68,-112 L-68,-112Z" fill="url(#knit)"/>
+      <path d="M-56,-220 C-32,-236 32,-236 56,-220 L68,-112 L-68,-112Z" fill="url(#foldShade)"/>
+      <path d="M-24,-230 L0,-186 L24,-230Z" fill="#d6d49a"/>
+      <path d="M-26,-230 L0,-182 L26,-230" stroke="#62301a" stroke-width="5" fill="none"/>
+
+      <path d="M-86,-126 C-60,-142 60,-142 88,-126 L96,-62 C74,-48 52,-60 30,-50 C10,-62 -12,-48 -32,-58 C-52,-46 -74,-60 -94,-62Z" fill="url(#plaid)"/>
+      <path d="M-86,-126 C-60,-142 60,-142 88,-126 L96,-62 C74,-48 52,-60 30,-50 C10,-62 -12,-48 -32,-58 C-52,-46 -74,-60 -94,-62Z" fill="url(#foldShade)"/>
+      <path d="M-40,-128 C-36,-110 -34,-86 -32,-60 M30,-130 C28,-108 30,-80 30,-52" stroke="#000" stroke-opacity=".22" stroke-width="5" fill="none" filter="url(#blur3)"/>
+      <path d="M-92,-62 l-1,7 M-84,-59 l-1,7 M-76,-56 l0,7 M-68,-55 l0,7 M-60,-54 l0,7 M-52,-52 l0,7 M-44,-54 l0,7 M-36,-57 l0,7 M-26,-57 l0,7 M-18,-55 l0,7 M-10,-54 l0,7 M-2,-55 l0,7 M6,-56 l0,7 M14,-54 l0,7 M22,-51 l0,7 M30,-50 l0,7 M38,-52 l0,7 M46,-54 l0,7 M54,-56 l0,7 M62,-55 l0,7 M70,-53 l0,7 M78,-52 l0,7 M86,-55 l1,7 M94,-60 l1,7" stroke="#8a5a1c" stroke-width="1.6"/>
+
+      <g class="reader-head">
+        <path d="M-52,-246 C-54,-280 -30,-298 0,-298 C30,-298 54,-280 52,-246 C48,-224 26,-214 0,-214 C-26,-214 -48,-224 -52,-246Z" fill="url(#frogSkin)"/>
+        <path d="M-38,-232 C-26,-217 26,-217 38,-232 C26,-224 -26,-224 -38,-232Z" fill="#dcd9a2" opacity=".9"/>
+        <ellipse cx="-16" cy="-282" rx="6" ry="3" fill="#3e6a2a" opacity=".35"/><ellipse cx="12" cy="-286" rx="4" ry="2.4" fill="#3e6a2a" opacity=".35"/><ellipse cx="-34" cy="-262" rx="4" ry="2.5" fill="#3e6a2a" opacity=".3"/><ellipse cx="38" cy="-266" rx="5" ry="3" fill="#3e6a2a" opacity=".3"/>
+        <circle cx="-27" cy="-291" r="18" fill="url(#frogSkin)"/><circle cx="27" cy="-291" r="18" fill="url(#frogSkin)"/>
+        <circle cx="-27" cy="-290" r="11.5" fill="#f6f0d6"/><circle cx="27" cy="-290" r="11.5" fill="#f6f0d6"/>
+        <ellipse cx="-26" cy="-285" rx="6.5" ry="4.2" fill="#1c1c10"/><ellipse cx="28" cy="-285" rx="6.5" ry="4.2" fill="#1c1c10"/>
+        <circle cx="-24" cy="-286.5" r="1.4" fill="#fff"/><circle cx="30" cy="-286.5" r="1.4" fill="#fff"/>
+        <path d="M-38.5,-290 A11.5,11.5 0 0 1 -15.5,-290 C-20,-292.5 -34,-292.5 -38.5,-290Z" fill="#5e9440"/>
+        <path d="M15.5,-290 A11.5,11.5 0 0 1 38.5,-290 C34,-292.5 20,-292.5 15.5,-290Z" fill="#6aa04a"/>
+        <path d="M-38.5,-290 C-34,-292.5 -20,-292.5 -15.5,-290 M15.5,-290 C20,-292.5 34,-292.5 38.5,-290" stroke="#2e4e1e" stroke-width="1.4" fill="none"/>
+        <circle cx="-27" cy="-288" r="14" stroke="#c9a060" stroke-width="1.7" fill="#fff" fill-opacity=".07"/>
+        <circle cx="27" cy="-288" r="14" stroke="#c9a060" stroke-width="1.7" fill="#fff" fill-opacity=".07"/>
+        <path d="M-13,-288 Q0,-295 13,-288" stroke="#c9a060" stroke-width="1.5" fill="none"/>
+        <circle cx="-6" cy="-266" r="1.7" fill="#24361a"/><circle cx="6" cy="-266" r="1.7" fill="#24361a"/>
+        <path d="M-38,-250 C-22,-238 22,-238 38,-250" stroke="#24361a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M-38,-250 q-3 -1 -4 -4 M38,-250 q3 -1 4 -4" stroke="#24361a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="-38" cy="-258" rx="6" ry="3.5" fill="#e88a7a" opacity=".32"/><ellipse cx="38" cy="-258" rx="6" ry="3.5" fill="#e88a7a" opacity=".32"/>
+        <path d="M27,-309 C38,-308 45,-300 45,-290 M40,-276 C48,-268 52,-258 51,-246" stroke="#ffe2a0" stroke-opacity=".8" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </g>
+      <path d="M36,-226 C48,-222 56,-216 60,-200" stroke="#ffcf8a" stroke-opacity=".5" stroke-width="2.5" fill="none"/>
+
+      <path d="M-140,-152 C-156,-150 -156,-118 -142,-112 L-134,-36 L-92,-40 L-94,-128 C-98,-150 -122,-154 -140,-152Z" fill="#4a0e12"/>
+      <ellipse cx="-118" cy="-130" rx="25" ry="23" fill="#5e1418"/><ellipse cx="-118" cy="-130" rx="11" ry="10" fill="none" stroke="#24050a" stroke-width="2"/>
+      <path d="M140,-152 C156,-150 156,-118 142,-112 L134,-36 L92,-40 L94,-128 C98,-150 122,-154 140,-152Z" fill="#661a1e"/>
+      <ellipse cx="118" cy="-130" rx="25" ry="23" fill="#82262a"/><ellipse cx="118" cy="-130" rx="11" ry="10" fill="none" stroke="#3a0a0e" stroke-width="2"/>
+      <path d="M126,-150 C146,-148 152,-130 144,-114" stroke="#ff9a7a" stroke-opacity=".4" stroke-width="2" fill="none"/>
+
+      <path d="M-56,-218 C-82,-200 -92,-164 -86,-136 L-64,-132 C-66,-160 -60,-188 -46,-204Z" fill="#7a3a20"/>
+      <path d="M56,-218 C82,-200 92,-164 86,-136 L64,-132 C66,-160 60,-188 46,-204Z" fill="#9a522e"/>
+      <path d="M-86,-142 C-74,-154 -62,-168 -54,-176 L-44,-164 C-52,-154 -62,-138 -70,-128Z" fill="#7a3a20"/>
+      <path d="M86,-142 C74,-154 62,-168 54,-176 L44,-164 C52,-154 62,-138 70,-128Z" fill="#9a522e"/>
+      <ellipse cx="0" cy="-226" rx="44" ry="26" fill="#ffe2a8" opacity=".16" filter="url(#blur8)"/>
+      <g id="frogBook">
+        <path id="fbBack" d="M-4,-196 L-56,-206 L-58,-152 L-4,-142Z" fill="#561418"/>
+        <path id="fbFront" d="M4,-196 L56,-206 L58,-152 L4,-142Z" fill="#7a2427"/>
+        <path id="fbGiltL" d="M-51,-201 L-9,-193 L-9,-147 L-52,-156Z" fill="none" stroke="#d4b068" stroke-opacity=".75" stroke-width="1"/>
+        <path id="fbGiltR" d="M9,-193 L51,-201 L52,-156 L9,-147Z M24,-180 l6 -2 l6 2 l-6 2Z" fill="none" stroke="#d4b068" stroke-opacity=".75" stroke-width="1"/>
+        <image id="fbImg" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="matrix(52 -10 0 54 4 -196)" visibility="hidden"/>
+        <path d="M4,-196 L56,-206 L58,-152 L4,-142Z" fill="url(#foldShade)" opacity=".5"/>
+        <rect id="fbSpine" x="-4" y="-197" width="8" height="55" fill="#3e0c10"/>
+        <path d="M-56,-207 L0,-197 L56,-207 L54,-202 L0,-193 L-54,-202Z" fill="#efe2c0"/>
+      </g>
+      <ellipse cx="-56" cy="-178" rx="9" ry="10" fill="#5a8c3c"/><ellipse cx="56" cy="-178" rx="9" ry="10" fill="#6aa04a"/>
+      <circle cx="-54" cy="-206" r="3.6" fill="#7aae52"/><circle cx="-47" cy="-207.5" r="3.4" fill="#7aae52"/><circle cx="-40" cy="-206" r="3.2" fill="#7aae52"/>
+      <path d="M-58,-186 L-54,-204 M-54,-186 L-47,-205 M-50,-186 L-40,-203" stroke="#5a8c3c" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="54" cy="-206" r="3.6" fill="#88bc5c"/><circle cx="47" cy="-207.5" r="3.4" fill="#88bc5c"/><circle cx="40" cy="-206" r="3.2" fill="#88bc5c"/>
+      <path d="M58,-186 L54,-204 M54,-186 L47,-205 M50,-186 L40,-203" stroke="#6aa04a" stroke-width="4" stroke-linecap="round"/>`;
+  }
+
+  function lampTable() {
+    let pleats = '';
+    for (let i = 1; i < 8; i++) pleats += `M${-14 + 52 * i / 8} -250L${-32 + 88 * i / 8} -198`;
+    let fringe = '';
+    for (let x = -31; x <= 55; x += 4) fringe += `M${x} -198v7`;
+    return `
+      <ellipse cx="0" cy="-3" rx="62" ry="10" fill="#000" opacity=".55" filter="url(#blur3)"/>
+      <ellipse cx="12" cy="-4" rx="160" ry="24" fill="#ffc870" opacity=".16" filter="url(#blur8)" style="mix-blend-mode:screen"/>
+      <path d="M-30,0 L-6,-118 M30,0 L6,-118 M0,-2 L0,-118" stroke="#24140a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-28,-3 L-5,-116 M2,-4 L2,-116" stroke="#7a5030" stroke-width="1.4"/>
+      <ellipse cx="0" cy="-118" rx="46" ry="10" fill="#24140a"/>
+      <ellipse cx="0" cy="-122" rx="46" ry="10" fill="url(#tableTop)"/>
+      <path d="M10,-126 L44,-128 L44,-136 L10,-134Z" fill="#23301f"/><path d="M12,-134 L42,-136 L42,-142 L12,-140Z" fill="#6b2a1a"/>
+      <path d="M12,-134 L42,-136" stroke="#d4b068" stroke-opacity=".6"/>
+      <ellipse cx="-22" cy="-126" rx="13" ry="3.5" fill="#e9dcc4"/>
+      <path d="M-30,-141 L-14,-141 L-16,-127 L-28,-127Z" fill="#efe4d0"/>
+      <path d="M-14,-138 q6 0 5 5 q-1 4 -6 3" stroke="#efe4d0" stroke-width="2" fill="none"/>
+      <ellipse cx="-22" cy="-141" rx="8" ry="2" fill="#6a3a1a"/>
+      <path class="steam" d="M-25,-146 q-3 -7 0 -12 q3 -5 0 -11" stroke="#efe2c8" stroke-width="1.6" fill="none" opacity=".5"/>
+      <path class="steam s2" d="M-19,-146 q3 -7 0 -12 q-3 -5 0 -11" stroke="#efe2c8" stroke-width="1.6" fill="none" opacity=".5"/>
+      <circle class="pulse" cx="12" cy="-222" r="240" fill="url(#lampGlow)" style="mix-blend-mode:screen;animation-duration:7s"/>
+      <ellipse cx="12" cy="-127" rx="13" ry="4" fill="url(#brass)"/>
+      <rect x="10" y="-200" width="4" height="74" fill="url(#brass)"/>
+      <circle cx="12" cy="-166" r="5" fill="url(#brass)"/>
+      <path d="M-14,-250 L38,-250 L56,-198 L-32,-198Z" fill="url(#shadeG)"/>
+      <path d="${pleats}" stroke="#a8622a" stroke-opacity=".35" fill="none"/>
+      <path d="M-14,-250 L38,-250" stroke="#8a4a1a" stroke-width="2"/>
+      <path d="M-32,-198 L56,-198" stroke="#8a4a1a" stroke-width="2"/>
+      <path d="${fringe}" stroke="#c8883a" stroke-width="1.4"/>
+      <ellipse cx="12" cy="-197" rx="42" ry="4" fill="#fff2cc" opacity=".55"/>`;
+  }
+
+  function bookPile() {
+    const bks = [[118, 16, '#3a2a4a', 0], [104, 14, '#6b2a1a', 1], [110, 18, '#23301f', 0], [96, 13, '#8a6a42', 1], [86, 15, '#5a1d16', 0]];
+    let y = 0, o = '<ellipse cx="0" cy="-2" rx="72" ry="9" fill="#000" opacity=".55" filter="url(#blur3)"/>';
+    bks.forEach(([w, h, c, pages], i) => {
+      const x = -w / 2 + (i % 2 ? 6 : -4), rot = (i % 2 ? 1.5 : -1.2);
+      o += `<g transform="rotate(${rot} 0 ${-y - h / 2})"><rect x="${x}" y="${-y - h}" width="${w}" height="${h}" rx="2" fill="${c}"/>`;
+      if (pages) o += `<rect x="${x + 3}" y="${-y - h + 3}" width="${w - 6}" height="${h - 6}" fill="#e6d8b8"/><path d="M${x + 4} ${-y - h / 2}h${w - 8}" stroke="#b9a37a" stroke-width=".8"/>`;
+      else o += `<path d="M${x + 10} ${-y - h}v${h}M${x + 14} ${-y - h}v${h}M${x + w - 14} ${-y - h}v${h}M${x + w - 10} ${-y - h}v${h}" stroke="#d4b068" stroke-opacity=".7" stroke-width="1.2"/>`;
+      o += `<rect x="${x}" y="${-y - h}" width="${w}" height="${h}" rx="2" fill="url(#foldShade)" opacity=".7"/></g>`;
+      y += h;
+    });
+    return o;
+  }
+
+  function figTree(rnd) {
+    const leaf = 'M0,0 C-16,-8 -20,-34 -10,-52 C-4,-62 6,-62 12,-52 C22,-34 16,-8 0,0Z';
+    let o = `<ellipse cx="0" cy="-3" rx="48" ry="8" fill="#000" opacity=".5" filter="url(#blur3)"/>
+      <path d="M2,-74 C-8,-140 12,-200 -2,-330" stroke="#3a2416" stroke-width="7" fill="none"/>`;
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21, y = -110 - 225 * t, x = Math.sin(t * 3) * 6;
+      const side = i % 2 ? 1 : -1, ang = side * (35 + rnd() * 40) * (1 - t * 0.5), s = 1.25 - t * 0.45 + rnd() * 0.2;
+      o += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${s.toFixed(2)})"><path d="${leaf}" fill="url(#leafG)"/><path d="M0,-2 L0,-52" stroke="#7aa860" stroke-opacity=".5" stroke-width="1.3"/></g>`;
+    }
+    o += `<path d="M-36,-76 L36,-76 L30,0 L-30,0Z" fill="url(#terraG)"/><rect x="-40" y="-84" width="80" height="11" rx="2" fill="#a0603a"/><path d="M-38,-73 h76" stroke="#3a1c10" stroke-width="2"/>`;
+    return o;
+  }
+
+  function palm(rnd) {
+    let o = '<ellipse cx="0" cy="-3" rx="80" ry="12" fill="#000" opacity=".55" filter="url(#blur3)"/>';
+    const fronds = [];
+    for (let i = 0; i < 12; i++) fronds.push(-158 + (128 / 11) * i + (rnd() - 0.5) * 10);
+    fronds.forEach((deg, i) => {
+      const a = deg * Math.PI / 180, L = 200 + rnd() * 90;
+      const x0 = 0, y0 = -112;
+      const cx = x0 + Math.cos(a) * L * 0.55, cy = y0 + Math.sin(a) * L * 0.95;
+      const ex = x0 + Math.cos(a) * L, ey = y0 + Math.sin(a) * L * 0.7 + L * 0.32;
+      const back = i % 3 === 0;
+      const col = back ? '#1f3a1c' : (deg > -80 ? '#3e6e34' : '#2f5a2a');
+      let lf = '';
+      for (let t = 0.1; t <= 0.98; t += 0.045) {
+        const bx = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * ex;
+        const by = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * ey;
+        let tx = 2 * (1 - t) * (cx - x0) + 2 * t * (ex - cx), ty = 2 * (1 - t) * (cy - y0) + 2 * t * (ey - cy);
+        const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        const len = 64 * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (1 - t * 0.3) + 8;
+        for (const sg of [-1, 1]) {
+          let dx = -ty * sg * 0.85 + tx * 0.5, dy = tx * sg * 0.85 + ty * 0.5 + 0.35;
+          const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+          lf += `M${bx.toFixed(1)} ${by.toFixed(1)}Q${(bx + dx * len * 0.55).toFixed(1)} ${(by + dy * len * 0.55 - 5).toFixed(1)} ${(bx + dx * len).toFixed(1)} ${(by + dy * len + len * 0.28).toFixed(1)}`;
+        }
+      }
+      o += `<path d="${lf}" stroke="${col}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+      o += `<path d="M${x0} ${y0}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#4a5a26" stroke-width="2.6" fill="none"/>`;
+    });
+    o += `<path d="M-62,-112 L62,-112 C64,-62 52,-22 38,0 L-38,0 C-52,-22 -64,-62 -62,-112Z" fill="url(#potG)"/>
+      <path d="M-58,-84 h116 M-50,-34 h100" stroke="#3a2410" stroke-opacity=".6" stroke-width="2"/>
+      <ellipse cx="0" cy="-112" rx="64" ry="9" fill="#d8b46a"/><ellipse cx="0" cy="-112" rx="56" ry="6" fill="#24160c"/>
+      <path d="M-30,0 l-6 6 h14Z M30,0 l6 6 h-14Z" fill="#7a5a26"/>`;
+    return o;
+  }
+
+  // ---------- Effects ----------
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  function embers(count = 30) {
+    if (reduceMotion) return;
+    const src = document.querySelector('#world .flame');
+    if (!src) return;
+    const r = src.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) return;
+    for (let i = 0; i < count; i++) {
+      const e = el('div', { class: 'ember' });
+      e.style.left = (r.left + r.width * (0.2 + Math.random() * 0.6)) + 'px';
+      e.style.top = (r.top + r.height * 0.6) + 'px';
+      const size = 3 + Math.random() * 4;
+      e.style.width = e.style.height = size + 'px';
+      document.body.append(e);
+      const dx = 20 + Math.random() * 160;
+      const dy = -(140 + Math.random() * 240);
+      const anim = e.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 0 },
+        { opacity: 1, offset: 0.1 },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5}px) scale(.9)`, opacity: 0.9, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.3)`, opacity: 0 }
+      ], { duration: 1800 + Math.random() * 1400, delay: Math.random() * 500, easing: 'ease-out', fill: 'both' });
+      anim.onfinish = () => e.remove();
+    }
+  }
+
+  function flyBook(fromRect, toEl) {
+    if (!toEl) return;
+    if (!fromRect || reduceMotion) { toEl.classList.add('new'); return; }
+    const to = toEl.getBoundingClientRect();
+    const clone = toEl.cloneNode(true);
+    Object.assign(clone.style, {
+      position: 'fixed', left: to.left + 'px', top: to.top + 'px',
+      width: to.width + 'px', height: to.height + 'px', margin: '0', zIndex: '50', pointerEvents: 'none'
+    });
+    clone.classList.remove('lean');
+    document.body.append(clone);
+    toEl.style.visibility = 'hidden';
+    const dx = fromRect.left - to.left, dy = fromRect.top - to.top;
+    const anim = clone.animate([
+      { transform: `translate(${dx}px, ${dy}px)` },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 140}px) rotate(-14deg) scale(1.15)`, offset: 0.5 },
+      { transform: 'translate(0,0)' }
+    ], { duration: 1150, easing: 'cubic-bezier(.45,.05,.3,1)' });
+    anim.onfinish = () => {
+      clone.remove();
+      toEl.style.visibility = '';
+      toEl.classList.add('glow');
+    };
+  }
+
+  // A book leaving the shelf and landing in the frog's hands
+  function ghostFly(fromRect, toEl, color) {
+    if (!fromRect || !toEl || reduceMotion) return;
+    const to = toEl.getBoundingClientRect();
+    const g = el('div');
+    Object.assign(g.style, {
+      position: 'fixed', left: fromRect.left + 'px', top: fromRect.top + 'px',
+      width: fromRect.width + 'px', height: fromRect.height + 'px', zIndex: '50', pointerEvents: 'none',
+      background: color, borderRadius: '2px', boxShadow: '0 0 16px rgba(255,200,110,.7)'
+    });
+    document.body.append(g);
+    const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);
+    const dy = to.top + to.height / 2 - (fromRect.top + fromRect.height / 2);
+    const s = Math.max(0.25, Math.min(1, to.height / fromRect.height));
+    const anim = g.animate([
+      { transform: 'translate(0,0)', opacity: 1 },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 140}px) rotate(-12deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0 }
+    ], { duration: 1150, easing: 'cubic-bezier(.45,.05,.3,1)' });
+    anim.onfinish = () => g.remove();
+  }
+
+  // ---------- Tooltip ----------
+  const tip = $('tip');
+  function showTip(spine) {
+    const book = find(spine.dataset.id);
+    if (!book) return;
+    tip.textContent = '';
+    tip.append(book.title);
+    if (book.author) tip.append(el('em', { text: book.author }));
+    if (book.status === 'finished' && book.rating) tip.append(el('em', { text: '★'.repeat(book.rating) }));
+    const r = spine.getBoundingClientRect();
+    const x = Math.min(Math.max(r.left + r.width / 2, 130), window.innerWidth - 130);
+    tip.style.left = x + 'px';
+    tip.style.top = (r.top - 10) + 'px';
+    tip.classList.add('show');
+  }
+  function hideTip() { tip.classList.remove('show'); }
+  for (const shelf of [$('wantBooks'), $('doneBooks')]) {
+    shelf.addEventListener('mouseover', (e) => { const s = e.target.closest('.spine'); if (s) showTip(s); });
+    shelf.addEventListener('mouseout', (e) => { if (e.target.closest('.spine')) hideTip(); });
+    shelf.addEventListener('focusin', (e) => { const s = e.target.closest('.spine'); if (s) showTip(s); });
+    shelf.addEventListener('focusout', hideTip);
+    shelf.addEventListener('click', (e) => {
+      const s = e.target.closest('.spine');
+      if (s) { hideTip(); openDetail(s.dataset.id); }
+    });
+  }
+  window.addEventListener('scroll', hideTip, { passive: true });
+
+  // ---------- Star rating widget ----------
+  function starInput(container, initial, onChange) {
+    let value = initial || 0;
+    container.textContent = '';
+    container.setAttribute('role', 'group');
+    const stars = [];
+    const paint = (v) => stars.forEach((s, i) => {
+      s.classList.toggle('on', i < v);
+      s.setAttribute('aria-pressed', String(i < value));
+    });
+    for (let i = 1; i <= 5; i++) {
+      const s = el('button', { class: 'star', type: 'button', 'aria-label': `${i} star${i > 1 ? 's' : ''}`, text: '★' });
+      s.addEventListener('click', () => { value = value === i ? 0 : i; paint(value); if (onChange) onChange(value); });
+      s.addEventListener('mouseenter', () => paint(i));
+      s.addEventListener('mouseleave', () => paint(value));
+      stars.push(s);
+      container.append(s);
+    }
+    paint(value);
+    return { get value() { return value; }, set value(v) { value = v; paint(v); } };
+  }
+  const finishStars = starInput($('fStars'), 0);
+
+  // ---------- Book search (Open Library) ----------
+  function attachSearch({ input, list, picked, author }) {
+    let timer = null, ctrl = null, docs = [], active = -1, selection = null;
+
+    const setOpen = (open) => { list.hidden = !open; input.setAttribute('aria-expanded', String(open)); };
+    function status(text) {
+      docs = []; active = -1;
+      list.textContent = '';
+      list.append(el('li', { class: 'status', text }));
+      setOpen(true);
+    }
+    function paintActive() {
+      [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === active)));
+      const li = list.children[active];
+      if (li) { li.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', li.id); }
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function showResults(found) {
+      docs = found; active = -1;
+      list.textContent = '';
+      if (!docs.length) { status('No matches. Check the spelling, or keep what you typed.'); return; }
+      docs.forEach((d, i) => {
+        const who = (d.author_name || []).slice(0, 2).join(', ');
+        list.append(el('li', { role: 'option', id: `${list.id}-${i}`, 'data-i': String(i), 'aria-selected': 'false' },
+          coverThumb(d.cover_i),
+          el('div', {},
+            el('div', { class: 't', text: d.title }),
+            el('div', { class: 'a', text: [who, d.first_publish_year].filter(Boolean).join(' · ') })
+          )
+        ));
+      });
+      setOpen(true);
+    }
+    function showPicked() {
+      picked.textContent = '';
+      picked.hidden = !selection;
+      if (!selection) return;
+      picked.append(coverThumb(selection.coverId), el('div', {},
+        el('strong', { text: '✓ ' + selection.title }),
+        el('span', { class: 'a', text: [selection.author, selection.year].filter(Boolean).join(' · ') })
+      ));
+    }
+    function choose(d) {
+      selection = {
+        title: d.title,
+        author: (d.author_name || []).slice(0, 2).join(', '),
+        coverId: Number.isInteger(d.cover_i) ? d.cover_i : null,
+        olKey: d.key || '',
+        year: Number.isInteger(d.first_publish_year) ? d.first_publish_year : null
+      };
+      input.value = selection.title;
+      author.value = selection.author;
+      setOpen(false);
+      showPicked();
+    }
+    async function search(q) {
+      if (ctrl) ctrl.abort();
+      ctrl = new AbortController();
+      status('Searching the stacks…');
+      try {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,first_publish_year,cover_i&limit=8`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        if (input.value.trim() !== q) return;
+        showResults(Array.isArray(data.docs) ? data.docs : []);
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+        status("Couldn't reach the book catalogue. You can still type the title yourself.");
+      }
+    }
+
+    input.addEventListener('input', () => {
+      if (selection && input.value !== selection.title) { selection = null; showPicked(); }
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 3) { if (ctrl) ctrl.abort(); setOpen(false); return; }
+      timer = setTimeout(() => search(q), 350);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (list.hidden) return;
+      if (e.key === 'ArrowDown' && docs.length) { e.preventDefault(); active = (active + 1) % docs.length; paintActive(); }
+      else if (e.key === 'ArrowUp' && docs.length) { e.preventDefault(); active = (active - 1 + docs.length) % docs.length; paintActive(); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(docs[active]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); }
+    });
+    input.addEventListener('blur', () => setTimeout(() => setOpen(false), 150));
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-i]');
+      if (li) choose(docs[Number(li.dataset.i)]);
+    });
+
+    return {
+      get selection() { return selection; },
+      get open() { return !list.hidden; },
+      close() { setOpen(false); },
+      reset(sel = null) {
+        clearTimeout(timer);
+        if (ctrl) ctrl.abort();
+        selection = sel; list.textContent = ''; setOpen(false); showPicked();
+      }
+    };
+  }
+  const wantSearch = attachSearch({ input: $('wTitle'), list: $('wResults'), picked: $('wPicked'), author: $('wAuthor') });
+  const finishSearch = attachSearch({ input: $('fTitle'), list: $('fResults'), picked: $('fPicked'), author: $('fAuthor') });
+
+  $('dlgWant').addEventListener('cancel', (e) => { if (wantSearch.open) { e.preventDefault(); wantSearch.close(); } });
+  $('dlgFinish').addEventListener('cancel', (e) => { if (finishSearch.open) { e.preventDefault(); finishSearch.close(); } });
+
+  function bookInfo(sel) {
+    return sel ? { coverId: sel.coverId, olKey: sel.olKey, year: sel.year, color: null } : {};
+  }
+
+  // ---------- Dialog plumbing ----------
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.addEventListener('click', (e) => {
+      if (e.target === d) d.close();
+      if (e.target.closest('[data-close]')) d.close();
+    });
+  });
+
+  function openWant(readNow = false) {
+    $('formWant').reset();
+    $('wReadNow').checked = readNow;
+    wantSearch.reset();
+    $('dlgWant').showModal();
+    $('wTitle').focus();
+  }
+
+  function openFinish(book) {
+    $('formFinish').reset();
+    $('fId').value = book ? book.id : '';
+    $('fTitle').value = book ? book.title : '';
+    $('fAuthor').value = book ? book.author : '';
+    $('fDate').value = today();
+    $('fThoughts').value = book && book.thoughts ? book.thoughts : '';
+    finishStars.value = book && book.rating ? book.rating : 0;
+    finishSearch.reset(book && (book.coverId || book.olKey)
+      ? { title: book.title, author: book.author, coverId: book.coverId, olKey: book.olKey, year: book.year }
+      : null);
+    $('dlgFinishTitle').textContent = book ? `Finished “${book.title}”` : 'Log a finished book';
+    $('finishHint').textContent = book
+      ? "Well read. Set down a few thoughts while they're fresh."
+      : 'Add a book you’ve already finished, and what you thought of it.';
+    $('dlgFinish').showModal();
+    (book ? $('fThoughts') : $('fTitle')).focus();
+  }
+
+  let pickMode = 'finish';
+  function openPick(mode = 'finish') {
+    pickMode = mode;
+    const reading = current();
+    const want = state.books.filter((b) => b.status === 'want').sort((a, b) => a.addedAt - b.addedAt);
+    const items = mode === 'finish' && reading ? [reading, ...want] : want;
+    const list = $('pickList');
+    list.textContent = '';
+    $('dlgPickTitle').textContent = mode === 'read' ? 'What are you reading now?' : 'Which one did you finish?';
+    $('pickHint').textContent = mode === 'read'
+      ? (want.length ? 'Pick a book from your To Be Read shelf. The frog will hold it while you read.' : 'Your To Be Read shelf is empty. Add the book you’re reading as a new one.')
+      : (items.length ? 'Choose the book you finished.' : 'Nothing on the shelf yet. You can still log a finished book.');
+    $('pickOther').textContent = mode === 'read' ? 'It’s a new book' : 'It’s not on the shelf';
+    for (const b of items) {
+      list.append(el('li', {},
+        el('button', { type: 'button', onclick: () => { $('dlgPick').close(); if (mode === 'read') startReading(b.id); else openFinish(b); } },
+          b.coverId ? coverThumb(b.coverId) : el('span', { class: 'swatch', style: `background:${bookColor(b)}` }),
+          el('span', {}, b.title,
+            b.status === 'reading' ? el('em', { text: ' · reading now' }) : (b.author ? el('em', { text: ' · ' + b.author }) : null))
+        )
+      ));
+    }
+    $('dlgPick').showModal();
+  }
+
+  function openDetail(id) {
+    const book = find(id);
+    if (!book) return;
+    const body = $('detailBody');
+    body.textContent = '';
+    const d = $('dlgDetail');
+    const close = () => d.close();
+
+    const byline = (book.author ? 'by ' + book.author : 'Author unknown') + (book.year ? ` · ${book.year}` : '');
+    const head = el('div', { class: 'detail-head' });
+    if (book.coverId) {
+      const img = el('img', { src: coverUrl(book.coverId, 'M'), alt: `Cover of ${book.title}` });
+      img.addEventListener('error', () => img.remove());
+      head.append(img);
+    }
+    head.append(el('div', {},
+      el('h2', { class: 'detail-title', id: 'detailTitle', text: book.title }),
+      el('p', { class: 'meta', text: byline })
+    ));
+    body.append(head);
+
+    if (book.status === 'want') {
+      body.append(el('p', { class: 'hint', text: `On your To Be Read shelf since ${new Date(book.addedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.` }));
+      body.append(el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'btn danger left', text: 'Remove', onclick: () => removeBook(book.id) }),
+        el('button', { type: 'button', class: 'btn green', text: 'Read this now', onclick: () => { close(); startReading(book.id); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'I finished it', onclick: () => { close(); openFinish(book); } })
+      ));
+    } else if (book.status === 'reading') {
+      body.append(el('p', { class: 'hint', text: `The frog has been reading this with you since ${new Date(book.startedAt || book.addedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.` }));
+      body.append(el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'btn danger left', text: 'Remove', onclick: () => removeBook(book.id) }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Put back on the shelf', onclick: () => { close(); stopReading(book.id); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'I finished it', onclick: () => { close(); openFinish(book); } })
+      ));
+    } else {
+      const dateIn = el('input', { type: 'date', value: book.finishedAt || '' });
+      const starsBox = el('div', { class: 'stars' });
+      const thoughts = el('textarea', { placeholder: 'What stayed with you?' });
+      thoughts.value = book.thoughts || '';
+      body.append(
+        el('label', { class: 'field' }, el('span', { text: 'Finished on' }), dateIn),
+        el('div', { class: 'field' }, el('span', { text: 'Rating' }), starsBox),
+        el('label', { class: 'field' }, el('span', { text: 'Your thoughts' }), thoughts)
+      );
+      const stars = starInput(starsBox, book.rating);
+      body.append(el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'btn danger left', text: 'Remove', onclick: () => removeBook(book.id) }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Move back to To Be Read', onclick: () => { close(); unfinishBook(book.id); } }),
+        el('button', { type: 'button', class: 'btn green', text: 'Save thoughts', onclick: () => {
+          book.thoughts = thoughts.value;
+          book.rating = stars.value;
+          if (dateIn.value) book.finishedAt = dateIn.value;
+          save(); render(); close();
+          toast('Your thoughts are tucked safely inside.');
+        } })
+      ));
+    }
+    d.showModal();
+  }
+
+  // ---------- Actions ----------
+  function addWant(data, readNow = false) {
+    const book = cleanBook({ ...data, status: 'want', addedAt: Date.now() });
+    state.books.push(book);
+    save(); render();
+    if (readNow) { startReading(book.id); return; }
+    const s = spineEl(book.id);
+    if (s) { s.classList.add('new'); s.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }
+    toast(`“${book.title}” is waiting on the shelf.`);
+  }
+
+  function startReading(id) {
+    const book = find(id);
+    if (!book) return;
+    const old = spineEl(id);
+    const fromRect = old ? old.getBoundingClientRect() : null;
+    const prev = current();
+    if (prev && prev.id !== id) { prev.status = 'want'; prev.startedAt = null; }
+    book.status = 'reading';
+    book.startedAt = Date.now();
+    save(); render();
+    ghostFly(fromRect, $('frogBook'), bookColor(book));
+    toast(prev && prev.id !== id
+      ? `The frog swapped “${prev.title}” for “${book.title}”.`
+      : `The frog has opened “${book.title}”. Happy reading.`);
+  }
+
+  function stopReading(id) {
+    const book = find(id);
+    if (!book) return;
+    const fromRect = $('frogBook').getBoundingClientRect();
+    book.status = 'want';
+    book.startedAt = null;
+    save(); render();
+    flyBook(fromRect, spineEl(id));
+    toast(`“${book.title}” is back on the To Be Read shelf.`);
+  }
+
+  function finishBook(id, data) {
+    const book = find(id);
+    if (!book) return;
+    const old = spineEl(id) || (book.status === 'reading' ? $('frogBook') : null);
+    const fromRect = old ? old.getBoundingClientRect() : null;
+    Object.assign(book, data, { status: 'finished' });
+    save(); render();
+    flyBook(fromRect, spineEl(id));
+    embers();
+    toast('Another one for the shelves. Well done.');
+  }
+
+  function addFinished(data) {
+    const book = cleanBook({ ...data, status: 'finished', addedAt: Date.now() });
+    state.books.push(book);
+    save(); render();
+    const s = spineEl(book.id);
+    if (s) { s.classList.add('new'); setTimeout(() => { const n = spineEl(book.id); if (n) n.classList.add('glow'); }, 700); }
+    embers();
+    toast(`“${book.title}” joins your finished shelf.`);
+  }
+
+  function unfinishBook(id) {
+    const book = find(id);
+    if (!book) return;
+    const old = spineEl(id);
+    const fromRect = old ? old.getBoundingClientRect() : null;
+    book.status = 'want';
+    book.finishedAt = null;
+    save(); render();
+    flyBook(fromRect, spineEl(id));
+  }
+
+  function removeBook(id) {
+    const book = find(id);
+    if (!book) return;
+    if (!confirm(`Remove “${book.title}” from your library?`)) return;
+    state.books = state.books.filter((b) => b.id !== id);
+    save(); render();
+    $('dlgDetail').close();
+    toast('Removed from the shelf.');
+  }
+
+  // ---------- Form handlers ----------
+  $('formWant').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('wTitle').value.trim();
+    if (!title) return;
+    $('dlgWant').close();
+    addWant({ title, author: $('wAuthor').value.trim(), ...bookInfo(wantSearch.selection) }, $('wReadNow').checked);
+  });
+
+  $('formFinish').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('fTitle').value.trim();
+    if (!title) return;
+    const data = {
+      title,
+      author: $('fAuthor').value.trim(),
+      finishedAt: $('fDate').value || today(),
+      rating: finishStars.value,
+      thoughts: $('fThoughts').value
+    };
+    const id = $('fId').value;
+    const existing = id ? find(id) : null;
+    if (finishSearch.selection) {
+      const info = bookInfo(finishSearch.selection);
+      if (existing && existing.coverId === info.coverId) delete info.color;
+      Object.assign(data, info);
+    } else if (existing && existing.title !== title) {
+      Object.assign(data, { coverId: null, olKey: '', year: null, color: null });
+    }
+    $('dlgFinish').close();
+    if (existing) finishBook(id, data);
+    else addFinished(data);
+  });
+
+  $('btnWant').addEventListener('click', () => openWant(false));
+  $('btnLog').addEventListener('click', () => openFinish(null));
+  $('btnMark').addEventListener('click', () => openPick('finish'));
+  $('pickOther').addEventListener('click', () => { $('dlgPick').close(); if (pickMode === 'read') openWant(true); else openFinish(null); });
+
+  // ---------- Export / Import ----------
+  $('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `reading-hall-backup-${today()}.json` });
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    toast('Backup saved to your downloads.');
+  });
+  $('btnImport').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const books = (Array.isArray(data) ? data : data.books || []).map(cleanBook).filter(Boolean);
+      if (!books.length) { toast("That file didn't have any books in it."); return; }
+      if (!confirm(`Replace your current library (${state.books.length} books) with the ${books.length} books in this backup?`)) return;
+      state.books = books;
+      oneReader();
+      save(); render();
+      toast(`Restored ${books.length} books.`);
+    } catch (err) {
+      toast("Couldn't read that file. Is it a Reading Hall backup?");
+    }
+  });
+
+  // ---------- Go ----------
+  buildScene();
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
